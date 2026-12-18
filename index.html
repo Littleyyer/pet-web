@@ -22,11 +22,11 @@
 
   /* 舞台：寵物住的房間 */
   .stage { position:relative; height:270px; border-radius:24px; overflow:hidden; border:1px solid var(--line); touch-action:manipulation; }
-  .room-night  { background:linear-gradient(#0b0d1a 0%, #151a33 62%, #241d2e 62%, #1a1520 100%); }
-  .room-grass  { background:linear-gradient(#9fd3f0 0%, #d8effa 58%, #7cc46e 58%, #5aa24f 100%); }
-  .room-bed    { background:linear-gradient(#3b2f2a 0%, #574437 60%, #8a6a4c 60%, #6e5239 100%); }
-  .room-beach  { background:linear-gradient(#5ec3ef 0%, #a7e2f7 45%, #3fa6d6 45%, #3fa6d6 58%, #f2dca5 58%, #e6c987 100%); }
-  .room-snow   { background:linear-gradient(#9fb6cc 0%, #d6e2ee 60%, #f4f8fb 60%, #e3ebf2 100%); }
+  .room-night  { background:url(img/bg-night.jpg) center bottom/cover no-repeat, linear-gradient(#0b0d1a 0%, #151a33 62%, #241d2e 62%, #1a1520 100%); }
+  .room-grass  { background:url(img/bg-grass.jpg) center bottom/cover no-repeat, linear-gradient(#9fd3f0 0%, #d8effa 58%, #7cc46e 58%, #5aa24f 100%); }
+  .room-bed    { background:url(img/bg-bed.jpg) center bottom/cover no-repeat, linear-gradient(#3b2f2a 0%, #574437 60%, #8a6a4c 60%, #6e5239 100%); }
+  .room-beach  { background:url(img/bg-beach.jpg) center bottom/cover no-repeat, linear-gradient(#5ec3ef 0%, #a7e2f7 45%, #3fa6d6 45%, #3fa6d6 58%, #f2dca5 58%, #e6c987 100%); }
+  .room-snow   { background:url(img/bg-snow.jpg) center bottom/cover no-repeat, linear-gradient(#9fb6cc 0%, #d6e2ee 60%, #f4f8fb 60%, #e3ebf2 100%); }
   .deco { position:absolute; font-size:34px; pointer-events:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
   .stars { position:absolute; inset:0 0 40% 0; pointer-events:none;
     background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 15%,#fff,transparent),radial-gradient(1px 1px at 72% 45%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 25%,#fff,transparent),radial-gradient(1px 1px at 45% 35%,#fff,transparent); }
@@ -347,7 +347,7 @@
   // ── 畫面
   const dots = n => '<span class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + '</span>';
   const decoHTML = (list, size) => list.filter(d => DECOS[d]).map(d => { const [ch, , x, y] = DECOS[d]; return '<div class="deco" style="left:' + x + '%;bottom:' + y + '%' + (size ? ';font-size:' + size + 'px' : '') + '">' + ch + '</div>'; }).join("");
-  const stageHTML = () => '<div class="stage room-' + esc(s.room) + '" id="stage">' + (s.room === "night" ? '<div class="stars"></div>' : '') + decoHTML(s.decos) +
+  const stageHTML = () => '<div class="stage room-' + esc(s.room) + '" id="stage">' + decoHTML(s.decos) +
     '<div class="moodtag" id="moodtag"></div><div class="weathertag" id="wxtag"></div>' +
     '<div class="petbox" id="petbox"><div class="zzz" id="zzz" style="left:78px;top:-6px">Z z</div><div class="petface breathe" id="face"><img id="petimg" alt=""></div></div>' +
     '<div class="bubble" id="bubble" style="bottom:150px;opacity:0"></div></div>';

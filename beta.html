@@ -137,7 +137,8 @@
   const count = k => { const d = s.days[dayKey()] = s.days[dayKey()] || {}; d[k] = (d[k] || 0) + 1;
     const keys = Object.keys(s.days).sort(); while (keys.length > 60) delete s.days[keys.shift()]; };
   const add = (k, extra = {}) => { s.log = [{ k, at: now(), ...extra }, ...s.log].slice(0, 30); count(k); };
-  const moodOf = () => { const h = new Date().getHours(), f = Math.ceil(food()), j = Math.ceil(joy());
+  const TESTH = /[?&]testhour=(\d+)/.exec(location.search); const hourNow = () => TESTH ? +TESTH[1] : new Date().getHours();
+  const moodOf = () => { const h = hourNow(), f = Math.ceil(food()), j = Math.ceil(joy());
     if (now() - (s.biteAt || 0) < SHOW) return "bite";
     if (angry()) return "angry";
     if (now() - (s.glareAt || 0) < SHOW) return "glare";

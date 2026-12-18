@@ -225,10 +225,14 @@
   const doAct = n => { const a = ACTS[n]; SFX.note(); bumpFace("jump");
     if (a.frames.length) playAnim(a.frames, 500, a.frames.length * 500 * 4, true); else playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080);
     say(a.say); toast(NAME[OTHER[s.who]] + "叫" + NAME[s.who] + a.word); };
+  // 輪播看牙、喝飲料到 12/18 18:00（台北），之後自動恢復正常
+  const SHOW_UNTIL = Date.parse("2026-12-18T10:00:00Z");
+  const showing = () => s.who === "rabbit" && !game && Date.now() < SHOW_UNTIL;
   const dressed = () => { const m = moodOf(); return !!wearNow() && (m === "happy" || m === "ok"); };
   function frameSrc(t, moving) {
     if (s.who !== "rabbit") return null;
     if (shot && shot.force) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
+    if (showing()) { const f = ACTS[Math.floor(t / 8000) % 2 ? 11 : 10].frames; return FR + f[Math.floor(t / 500) % f.length] + ".png"; }
     if (dressed()) return null;
     if (shot) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
     const mood = moodOf();
@@ -282,7 +286,7 @@
     const W = stageW() - 120, mood = moodOf();
     if (game) { gameTick(dt); }
     else {
-      const still = mood === "sleepy" || mood === "angry" || mood === "starving" || mood === "bite";
+      const still = mood === "sleepy" || mood === "angry" || mood === "starving" || mood === "bite" || showing();
       if (!still) {
         if (pet.wait > 0) pet.wait -= dt;
         else { const dx = pet.target - pet.x, sp = (mood === "happy" ? 0.06 : 0.035) * dt;

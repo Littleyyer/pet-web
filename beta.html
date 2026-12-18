@@ -48,6 +48,7 @@
   .zzz { position:absolute; font-size:18px; color:#cfd8ff; font-weight:700; pointer-events:none; animation:zzz 2.6s ease-out infinite; }
   @keyframes zzz { 0% { opacity:0; transform:translate(0,0) scale(.7); } 30% { opacity:1; } 100% { opacity:0; transform:translate(22px,-50px) scale(1.3); } }
   .bubble { position:absolute; background:#fff; color:#222; font-size:13px; padding:5px 10px; border-radius:12px; white-space:nowrap; pointer-events:none; transform:translateX(-50%); transition:opacity .3s; }
+  .moodtag:empty, .weathertag:empty { display:none; }
   .moodtag { position:absolute; top:10px; left:12px; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:999px; font-size:13px; }
   .weathertag { position:absolute; top:10px; right:12px; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:999px; font-size:13px; }
 
@@ -102,7 +103,7 @@
 <div class="toast" id="toast"></div>
 <script>
 (() => {
-  const IMG = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/";
+  const PIC = "img/";   // 去背的圖放在網站自己的 img 資料夾
   const SYNC = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-sync";
   const FOOD_H = 3 * 3600000, JOY_H = 4 * 3600000, FAST = 20000, SHOW = 60000, ANGRY = 30 * 60000;
   const NAME = { rabbit: "兔子", penguin: "企鵝" }, OTHER = { rabbit: "penguin", penguin: "rabbit" };
@@ -149,7 +150,7 @@
   const SKY = c => c == null ? "" : c === 0 ? "晴" : c <= 2 ? "多雲" : c === 3 ? "陰" : c <= 48 ? "霧" : c <= 57 ? "毛毛雨" : c <= 67 ? "下雨" : c <= 77 ? "下雪" : c <= 82 ? "陣雨" : c <= 86 ? "陣雪" : "雷雨";
   const tipOf = w => { if (!w) return ""; const top = w.lo <= 10 ? "羽絨衣" : w.lo <= 15 ? "厚外套" : w.lo <= 20 ? "薄外套" : w.hi >= 30 ? "短袖防曬" : w.hi >= 26 ? "短袖" : "長袖";
     return "穿" + top + (RAINY(w.code) || w.pop >= 50 ? "，帶傘" : w.hi >= 28 ? "，戴墨鏡" : ""); };
-  const picOf = (who, mood, wear) => IMG + who + "-" + (wear && (mood === "happy" || mood === "ok") ? wear : mood);
+  const picOf = (who, mood, wear) => PIC + who + "-" + (wear && (mood === "happy" || mood === "ok") ? wear : mood) + ".png";
   const ago = t => { const m = Math.round((now() - t) / 60000); return m < 1 ? "剛剛" : m < 60 ? m + " 分鐘前" : m < 1440 ? Math.round(m / 60) + " 小時前" : Math.round(m / 1440) + " 天前"; };
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const $ = id => document.getElementById(id);
@@ -212,7 +213,7 @@
   const bumpFace = cls => { const f = $("face"); if (!f) return; f.classList.remove("spin", "jump", "shake"); void f.offsetWidth; f.classList.add(cls); setTimeout(() => f.classList.remove(cls), cls === "shake" ? 1200 : 800); };
   const react = kind => { if (kind === "poke") { SFX.poke(); bumpFace("jump"); fx("👉"); } };
   const act = {
-    pick(who) { s.who = who; add("egg"); save(); build(); sync(); weather(); },
+    pick(who) { s.who = who; add("egg"); save(); build(); preload(); sync(); weather(); },
     feed() { if (angry()) { s.angryUntil = 0; s.biteAt = 0; s.joy = clamp(Math.max(joy(), 2) + 1); s.jAt = now(); add("snack"); toast("吃了零食，和好了"); SFX.eat(); fx(SNACK[s.who][1]); bumpFace("jump"); }
       else { const c = food(); if (c > 3.5) { toast("吃飽了，不吃了"); say("飽了～"); return; } s.food = clamp(c + 1); s.fAt = now(); add("feed"); SFX.eat(); fx(SNACK[s.who][0]); bumpFace("jump"); }
       save(); refresh(); sync(); },
@@ -329,7 +330,7 @@
     if (!PAIR) { app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700">還沒配對</p><p class="small">請用對方傳給你的完整連結打開這一頁。</p></div>'; return; }
     if (!s.who) {
       app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700;margin-bottom:4px">選一隻寵物</p><p class="small">選對方沒有的那一隻</p><div class="row">' +
-        ["rabbit", "penguin"].map(w => '<button data-pick="' + w + '"><img src="' + IMG + w + '-happy" alt="">' + NAME[w] + '</button>').join("") + '</div></div>';
+        ["rabbit", "penguin"].map(w => '<button data-pick="' + w + '"><img src="' + PIC + w + '-happy.png" alt="">' + NAME[w] + '</button>').join("") + '</div></div>';
       return;
     }
     const pw = OTHER[s.who], t = s.tab;
@@ -396,7 +397,9 @@
   let press = 0; document.addEventListener("pointerdown", e => { const ph = e.target.closest("[data-photo]"); if (!ph) return; press = setTimeout(() => { if (confirm("刪掉這張照片？")) act.delphoto(Number(ph.dataset.photo)); }, 700); });
   ["pointerup", "pointercancel", "pointermove"].forEach(ev => document.addEventListener(ev, () => clearTimeout(press)));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); sync(); weather(); } else if (game) endGame(true); });
-  build(); if (s.who) { sync(); weather(); }
+  // 先把自己這隻的圖都載好，換表情時才不會閃
+  const preload = () => { if (s.who) ["happy","ok","sleepy","starving","glare","angry","bite","cold","rain","sun"].forEach(m => { const i = new Image(); i.src = PIC + s.who + "-" + m + ".png"; }); };
+  build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);

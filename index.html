@@ -346,7 +346,7 @@
 
   // ── 畫面
   const dots = n => '<span class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + '</span>';
-  const decoHTML = (list, size) => list.filter(d => DECOS[d]).map(d => { const [ch, , x, y] = DECOS[d]; return '<div class="deco" style="left:' + x + '%;bottom:' + y + '%' + (size ? ';font-size:' + size + 'px' : '') + '">' + ch + '</div>'; }).join("");
+  const decoHTML = () => ""; // 背景換成手繪圖後，不再放表情符號擺設
   const stageHTML = () => '<div class="stage room-' + esc(s.room) + '" id="stage">' + decoHTML(s.decos) +
     '<div class="moodtag" id="moodtag"></div><div class="weathertag" id="wxtag"></div>' +
     '<div class="petbox" id="petbox"><div class="zzz" id="zzz" style="left:78px;top:-6px">Z z</div><div class="petface breathe" id="face"><img id="petimg" alt=""></div></div>' +
@@ -375,7 +375,6 @@
       '<div class="card"><h2>玩球</h2><p class="small">20 秒內一直點球，把它踢高。踢到 5 下以上，心情加一格。最高紀錄 <span id="bestball"></span> 下。</p><div class="row"><button data-game="ball">開始</button></div></div></div></div>';
     html += '<div class="page' + (t === "room" ? " on" : "") + '">' + (t === "room" ? stageHTML() : "") +
       '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries(ROOMS).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
-      '<div class="card"><h2>擺設（點一下放上去或拿掉）</h2><div class="grid">' + Object.entries(DECOS).map(([k, v]) => '<button data-deco="' + k + '"' + (s.decos.includes(k) ? ' class="sel"' : '') + '>' + v[0] + ' ' + v[1] + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>衣服</h2><div class="grid">' + Object.entries(WEARS).map(([k, v]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div>' +
       '<p class="small" style="margin:8px 0 0">開心或還好的時候才會穿上；餓、想睡、生氣時會換回那個表情。</p></div>' +
       '<div class="row"><button data-act="photo">拍一張照</button></div></div>';

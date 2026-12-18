@@ -27,7 +27,8 @@
   .room-bed    { background:url(img/bg-bed.jpg) center bottom/cover no-repeat, linear-gradient(#3b2f2a 0%, #574437 60%, #8a6a4c 60%, #6e5239 100%); }
   .room-beach  { background:url(img/bg-beach.jpg) center bottom/cover no-repeat, linear-gradient(#5ec3ef 0%, #a7e2f7 45%, #3fa6d6 45%, #3fa6d6 58%, #f2dca5 58%, #e6c987 100%); }
   .room-snow   { background:url(img/bg-snow.jpg) center bottom/cover no-repeat, linear-gradient(#9fb6cc 0%, #d6e2ee 60%, #f4f8fb 60%, #e3ebf2 100%); }
-  .deco { position:absolute; font-size:34px; pointer-events:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .deco { position:absolute; height:auto; pointer-events:none; z-index:0; }
+  .grid button img { width:28px; height:28px; vertical-align:middle; margin-right:4px; }
   .stars { position:absolute; inset:0 0 40% 0; pointer-events:none;
     background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 15%,#fff,transparent),radial-gradient(1px 1px at 72% 45%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 25%,#fff,transparent),radial-gradient(1px 1px at 45% 35%,#fff,transparent); }
   .petbox { position:absolute; bottom:18px; left:0; width:120px; height:120px; will-change:transform; }
@@ -115,7 +116,10 @@
   const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照" };
   const SNACK = { rabbit: ["🥕", "🍓", "🥬"], penguin: ["🐟", "🦐", "🍣"] };
   const ROOMS = { night: "星空", grass: "草地", bed: "臥室", beach: "海邊", snow: "雪地" };
-  const DECOS = { plant: ["🪴", "盆栽", 8, 18], lamp: ["🛋️", "沙發", 72, 14], tree: ["🌳", "大樹", 80, 30], flower: ["🌷", "花", 22, 10], snowman: ["⛄", "雪人", 60, 12], house: ["🏠", "小屋", 4, 26], moon: ["🌙", "月亮", 82, 72], ball: ["🎈", "氣球", 40, 62] };
+  // 擺設：圖檔、名字、離左邊 %、離底部 %、寬度 %
+  const DECOS = { house: ["deco-house", "小屋", 2, 30, 22], tree: ["deco-tree", "大樹", 76, 26, 24], lamp: ["deco-sofa", "沙發", 54, 22, 22], snowman: ["deco-snowman", "雪人", 30, 24, 14], flower: ["deco-flower", "花", 5, 3, 15], plant: ["deco-plant", "盆栽", 85, 3, 12] };
+  const FOODIMG = { "🥕": "food-carrot", "🍓": "food-strawberry", "🥬": "food-lettuce" };
+  const emo = (ch, px) => FOODIMG[ch] ? '<img src="img/' + FOODIMG[ch] + '.png" alt="" style="width:' + px + 'px;height:' + px + 'px;vertical-align:middle">' : ch;
   const WEARS = { auto: "跟天氣", none: "不穿", cold: "羽絨衣", rain: "雨衣", sun: "墨鏡" };
 
   // 配對碼放在網址 # 後面，第一次打開時記下來；檔案本身沒有配對碼
@@ -288,7 +292,7 @@
     const z = $("zzz"); if (z) z.style.display = moodOf() === "sleepy" && !game ? "" : "none";
     const b = $("bubble"); if (b) b.style.left = (pet.x + 60) + "px";
   }
-  const fx = (ch, x, y) => { const st = $("stage"); if (!st) return; const e = document.createElement("div"); e.className = "fx"; e.textContent = ch;
+  const fx = (ch, x, y) => { const st = $("stage"); if (!st) return; const e = document.createElement("div"); e.className = "fx"; e.innerHTML = emo(ch, 30);
     e.style.left = ((x ?? pet.x + 45 + (Math.random() * 40 - 20))) + "px"; e.style.bottom = ((y ?? 120)) + "px"; st.appendChild(e); setTimeout(() => e.remove(), 1500); };
   const say = t => { const b = $("bubble"); if (!b) return; b.textContent = t; b.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => b.style.opacity = 0, 2200); };
 
@@ -298,7 +302,7 @@
     if (moodOf() === "sleepy") { toast("牠在睡覺，明天早上再玩"); return; }
     game = { kind, left: 20000, score: 0, miss: 0, items: [], spawn: 0, ball: null };
     const st = $("stage"); const bar = document.createElement("div"); bar.className = "gamebar"; bar.id = "gamebar"; st.appendChild(bar);
-    if (kind === "ball") { const b = document.createElement("div"); b.className = "ball"; b.id = "ball"; b.textContent = "⚽"; st.appendChild(b);
+    if (kind === "ball") { const b = document.createElement("div"); b.className = "ball"; b.id = "ball"; b.innerHTML = '<img src="img/ball.png" alt="" style="width:44px;height:44px">'; st.appendChild(b);
       game.ball = { x: stageW() / 2, y: 160, vx: 0.12, vy: 0 };
     }
     $("gamebtns").style.display = "none"; $("gamehint").textContent = kind === "catch" ? "點房間左邊或右邊，讓寵物去接掉下來的食物" : "點球把它踢高，不要讓它掉到地上太久";
@@ -307,7 +311,7 @@
   function gameTick(dt) {
     const g = game, st = $("stage"); if (!st) return; const H = st.clientHeight, W = stageW(); g.left -= dt;
     if (g.kind === "catch") {
-      g.spawn -= dt; if (g.spawn <= 0) { g.spawn = 700 + Math.random() * 500; const e = document.createElement("div"); e.className = "drop"; e.textContent = SNACK[s.who][Math.floor(Math.random() * 3)];
+      g.spawn -= dt; if (g.spawn <= 0) { g.spawn = 700 + Math.random() * 500; const e = document.createElement("div"); e.className = "drop"; e.innerHTML = emo(SNACK[s.who][Math.floor(Math.random() * 3)], 40);
         const it = { x: 10 + Math.random() * (W - 50), y: -30, v: 0.12 + Math.random() * 0.08, el: e }; st.appendChild(e); g.items.push(it); }
       const dx = pet.target - pet.x, sp = 0.32 * dt; if (Math.abs(dx) > sp) { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); } else pet.x = pet.target;
       for (const it of g.items) { it.y += it.v * dt; it.el.style.left = it.x + "px"; it.el.style.top = it.y + "px";
@@ -346,7 +350,7 @@
 
   // ── 畫面
   const dots = n => '<span class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + '</span>';
-  const decoHTML = () => ""; // 背景換成手繪圖後，不再放表情符號擺設
+  const decoHTML = list => list.filter(d => DECOS[d]).map(d => { const [f, , x, y, w] = DECOS[d]; return '<img class="deco" src="img/' + f + '.png" alt="" style="left:' + x + '%;bottom:' + y + '%;width:' + w + '%">'; }).join("");
   const stageHTML = () => '<div class="stage room-' + esc(s.room) + '" id="stage">' + decoHTML(s.decos) +
     '<div class="moodtag" id="moodtag"></div><div class="weathertag" id="wxtag"></div>' +
     '<div class="petbox" id="petbox"><div class="zzz" id="zzz" style="left:78px;top:-6px">Z z</div><div class="petface breathe" id="face"><img id="petimg" alt=""></div></div>' +
@@ -371,10 +375,11 @@
       '<div class="card log"><h2>最近</h2><div id="log"></div></div></div>';
     html += '<div class="page' + (t === "game" ? " on" : "") + '">' + (t === "game" ? stageHTML() : "") +
       '<p class="small" id="gamehint" style="display:none;margin:10px 4px"></p>' +
-      '<div id="gamebtns"><div class="card"><h2>接食物</h2><p class="small">20 秒內接住掉下來的' + SNACK[s.who].join("") + '。接到 5 個以上，飽足和心情各加一格。最高紀錄 <span id="bestcatch"></span> 個。</p><div class="row"><button data-game="catch">開始</button></div></div>' +
+      '<div id="gamebtns"><div class="card"><h2>接食物</h2><p class="small">20 秒內接住掉下來的' + SNACK[s.who].map(c => emo(c, 20)).join("") + '。接到 5 個以上，飽足和心情各加一格。最高紀錄 <span id="bestcatch"></span> 個。</p><div class="row"><button data-game="catch">開始</button></div></div>' +
       '<div class="card"><h2>玩球</h2><p class="small">20 秒內一直點球，把它踢高。踢到 5 下以上，心情加一格。最高紀錄 <span id="bestball"></span> 下。</p><div class="row"><button data-game="ball">開始</button></div></div></div></div>';
     html += '<div class="page' + (t === "room" ? " on" : "") + '">' + (t === "room" ? stageHTML() : "") +
       '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries(ROOMS).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
+      '<div class="card"><h2>擺設（點一下放上去或拿掉）</h2><div class="grid">' + Object.entries(DECOS).map(([k, v]) => '<button data-deco="' + k + '"' + (s.decos.includes(k) ? ' class="sel"' : '') + '><img src="img/' + v[0] + '.png" alt="">' + v[1] + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>衣服</h2><div class="grid">' + Object.entries(WEARS).map(([k, v]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div>' +
       '<p class="small" style="margin:8px 0 0">開心或還好的時候才會穿上；餓、想睡、生氣時會換回那個表情。</p></div>' +
       '<div class="row"><button data-act="photo">拍一張照</button></div></div>';

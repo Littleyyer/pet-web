@@ -84,7 +84,7 @@
   /* 遊戲 */
   .gamebar { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.55); padding:4px 12px; border-radius:999px; font-size:14px; font-weight:600; z-index:2; white-space:nowrap; }
   .drop { position:absolute; font-size:30px; pointer-events:none; }
-  .ball { position:absolute; width:44px; height:44px; font-size:38px; line-height:44px; text-align:center; z-index:2; }
+  .ball { position:absolute; width:44px; height:44px; font-size:38px; line-height:44px; text-align:center; z-index:4; pointer-events:none; }
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .grid button { padding:12px 0; font-size:14px; font-weight:500; }
   .album { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -278,7 +278,7 @@
     const st = $("stage"); const bar = document.createElement("div"); bar.className = "gamebar"; bar.id = "gamebar"; st.appendChild(bar);
     if (kind === "ball") { const b = document.createElement("div"); b.className = "ball"; b.id = "ball"; b.textContent = "⚽"; st.appendChild(b);
       game.ball = { x: stageW() / 2, y: 160, vx: 0.12, vy: 0 };
-      b.addEventListener("pointerdown", e => { e.stopPropagation(); if (!game) return; game.ball.vy = 0.55 + Math.random() * 0.15; game.ball.vx = (Math.random() - 0.5) * 0.5; game.score++; SFX.kick(); }); }
+    }
     $("gamebtns").style.display = "none"; $("gamehint").textContent = kind === "catch" ? "點房間左邊或右邊，讓寵物去接掉下來的食物" : "點球把它踢高，不要讓它掉到地上太久";
     $("gamehint").style.display = ""; say(kind === "catch" ? "接接看！" : "來玩球！");
   }
@@ -298,7 +298,7 @@
       if (b.y > H - 50) { b.y = H - 50; b.vy = 0; }
       if (b.y <= 20) { b.y = 20; b.vy = Math.abs(b.vy) * 0.6; g.miss += dt; b.vx *= 0.98; }
       const el = $("ball"); if (el) { el.style.left = b.x + "px"; el.style.bottom = b.y + "px"; el.style.transform = "rotate(" + (b.x * 3) + "deg)"; }
-      const tx = b.x - 38, dx = tx - pet.x, sp = 0.18 * dt; if (Math.abs(dx) > sp) { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); }
+      const tx = b.x < W / 2 ? b.x + 50 : b.x - 120, dx = tx - pet.x, sp = 0.18 * dt; if (Math.abs(dx) > sp) { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); }
     }
     const bar = $("gamebar"); if (bar) bar.textContent = (g.kind === "catch" ? "接到 " : "踢了 ") + g.score + "　還有 " + Math.ceil(Math.max(0, g.left) / 1000) + " 秒";
     if (g.left <= 0) endGame(false);
@@ -315,6 +315,10 @@
     else say("再玩一次嘛");
     add("game", { g: g.kind, n: g.score }); toast(msg); save(); refresh(); sync();
   }
+  document.addEventListener("pointerdown", e => { if (!game || game.kind !== "ball") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
+    const r = st.getBoundingClientRect(), b = game.ball, cx = r.left + b.x + 22, cy = r.bottom - b.y - 22;
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) > 70) return; e.preventDefault();
+    b.vy = 0.55 + Math.random() * 0.15; b.vx = (Math.random() - 0.5) * 0.5; game.score++; SFX.kick(); });
   document.addEventListener("pointerdown", e => { if (!game || game.kind !== "catch") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
     const r = st.getBoundingClientRect(); pet.target = Math.max(0, Math.min(stageW() - 120, e.clientX - r.left - 60)); });
 

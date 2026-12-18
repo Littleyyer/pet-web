@@ -128,6 +128,7 @@
   // 翻牌用的圖（之後補畫的牌面可以加在這裡）；打地鼠兔的兔子圖
   const CARDS = ["deco-flower", "deco-house", "deco-plant", "deco-snowman", "deco-sofa", "deco-tree", "food-carrot", "food-lettuce", "food-strawberry", "ball"];
   const MOLE = { up: "happy", vip: "dentist-3", hit: "poked" };
+  const SLOWMOLE = new URLSearchParams(location.search).has("slowmole"); // 測試用：兔子探頭久一點
   const GAMEWORD = { catch: ["接食物，接到 ", ""], ball: ["玩球，踢了 ", ""], memory: ["翻牌，花了 ", " 秒"], mole: ["打地鼠兔，打到 ", " 分"] };
   const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: ["dentist-3", "dentist-4", "dentist-2", "dentist-1"] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: ["boba-1", "boba-4", "boba-2", "boba-3"] } };
   const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人" };
@@ -348,7 +349,7 @@
       bd.innerHTML = '<div class="mem">' + g.deck.map((c, i) => '<div class="mc" data-mc="' + i + '"><img src="img/' + c + '.png" alt=""></div>').join("") + '</div>';
       $("gamehint").textContent = "翻兩張一樣的圖，全部配完就結束，越快越好"; say("一起來翻牌！");
     } else {
-      g.holes = Array.from({ length: 9 }, () => ({ up: 0, kind: "", hit: false }));
+      if (SLOWMOLE) g.left = 60000; g.holes = Array.from({ length: 9 }, () => ({ up: 0, kind: "", hit: false }));
       bd.innerHTML = '<div class="moles">' + g.holes.map((h, i) => '<div class="hole" role="button" aria-label="空洞" data-hole="' + i + '"><div class="pop"><img src="' + FR + MOLE.up + '.png" alt=""></div></div>').join("") + '</div>';
       $("gamehint").textContent = "兔子探頭就點牠，看牙兔加倍 2 分"; say("抓到我就給你分數！");
     }
@@ -363,7 +364,7 @@
     if (g.spawn <= 0 && g.left > 600) { g.spawn = 550 + Math.random() * 450;
       const free = g.holes.map((h, i) => h.up > 0 ? -1 : i).filter(i => i >= 0); if (!free.length) return;
       const i = free[Math.floor(Math.random() * free.length)], h = g.holes[i], vip = Math.random() < 0.18;
-      h.kind = vip ? "vip" : "up"; h.hit = false; h.up = vip ? 750 : 1000; const e = holeEl(i);
+      h.kind = vip ? "vip" : "up"; h.hit = false; h.up = SLOWMOLE ? 12000 : vip ? 750 : 1000; const e = holeEl(i);
       if (e) { e.querySelector("img").src = FR + MOLE[h.kind] + ".png"; e.classList.add("up"); e.setAttribute("aria-label", vip ? "看牙兔" : "兔子"); } }
   }
   document.addEventListener("pointerdown", e => {

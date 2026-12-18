@@ -349,7 +349,7 @@
       $("gamehint").textContent = "翻兩張一樣的圖，全部配完就結束，越快越好"; say("一起來翻牌！");
     } else {
       g.holes = Array.from({ length: 9 }, () => ({ up: 0, kind: "", hit: false }));
-      bd.innerHTML = '<div class="moles">' + g.holes.map((h, i) => '<div class="hole" data-hole="' + i + '"><div class="pop"><img src="' + FR + MOLE.up + '.png" alt=""></div></div>').join("") + '</div>';
+      bd.innerHTML = '<div class="moles">' + g.holes.map((h, i) => '<div class="hole" role="button" aria-label="空洞" data-hole="' + i + '"><div class="pop"><img src="' + FR + MOLE.up + '.png" alt=""></div></div>').join("") + '</div>';
       $("gamehint").textContent = "兔子探頭就點牠，看牙兔加倍 2 分"; say("抓到我就給你分數！");
     }
     $("gamebtns").style.display = "none"; $("gamehint").style.display = "";
@@ -359,12 +359,12 @@
   const holeEl = i => document.querySelector('[data-hole="' + i + '"]');
   function moleTick(dt) {
     const g = game; g.spawn -= dt;
-    g.holes.forEach((h, i) => { if (h.up > 0) { h.up -= dt; if (h.up <= 0) { const e = holeEl(i); if (e) e.classList.remove("up"); if (!h.hit) g.miss++; } } });
+    g.holes.forEach((h, i) => { if (h.up > 0) { h.up -= dt; if (h.up <= 0) { const e = holeEl(i); if (e) { e.classList.remove("up"); e.setAttribute("aria-label", "空洞"); } if (!h.hit) g.miss++; } } });
     if (g.spawn <= 0 && g.left > 600) { g.spawn = 550 + Math.random() * 450;
       const free = g.holes.map((h, i) => h.up > 0 ? -1 : i).filter(i => i >= 0); if (!free.length) return;
       const i = free[Math.floor(Math.random() * free.length)], h = g.holes[i], vip = Math.random() < 0.18;
       h.kind = vip ? "vip" : "up"; h.hit = false; h.up = vip ? 750 : 1000; const e = holeEl(i);
-      if (e) { e.querySelector("img").src = FR + MOLE[h.kind] + ".png"; e.classList.add("up"); } }
+      if (e) { e.querySelector("img").src = FR + MOLE[h.kind] + ".png"; e.classList.add("up"); e.setAttribute("aria-label", vip ? "看牙兔" : "兔子"); } }
   }
   document.addEventListener("pointerdown", e => {
     if (!game) return; const g = game;

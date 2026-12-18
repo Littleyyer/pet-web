@@ -94,9 +94,11 @@
   .mc.open { border-color:var(--accent); } .mc.done { border-color:#7bd88f; background:#15201a; } .mc.miss { animation:shake .4s; }
   .moles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:10px 0; }
   .hole { position:relative; height:108px; overflow:hidden; border-radius:16px; background:linear-gradient(#1f2c1c,#141c12); border:1px solid var(--line); touch-action:manipulation; }
-  .hole::after { content:""; position:absolute; left:10%; right:10%; bottom:6px; height:24px; border-radius:50%; background:#2e1f13; box-shadow:inset 0 5px 8px rgba(0,0,0,.7); z-index:2; pointer-events:none; }
-  .hole img { position:absolute; left:50%; bottom:-34px; width:100px; transform:translate(-50%,115%); transition:transform .12s; z-index:1; pointer-events:none; }
-  .hole.up img { transform:translate(-50%,0); }
+  .hole::before { content:""; position:absolute; left:10%; right:10%; bottom:6px; height:24px; border-radius:50%; background:#1a110a; box-shadow:inset 0 5px 8px rgba(0,0,0,.8); }
+  .hole::after { content:""; position:absolute; left:10%; right:10%; bottom:6px; height:12px; border-radius:0 0 50% 50% / 0 0 100% 100%; background:#3a2817; z-index:2; pointer-events:none; }
+  .pop { position:absolute; left:0; right:0; top:0; bottom:18px; overflow:hidden; z-index:1; pointer-events:none; }
+  .pop img { position:absolute; left:50%; bottom:-46px; width:112px; transform:translate(-50%,100%); transition:transform .12s; }
+  .hole.up .pop img { transform:translate(-50%,0); }
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .grid button { padding:12px 0; font-size:14px; font-weight:500; }
   .album { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -347,7 +349,7 @@
       $("gamehint").textContent = "翻兩張一樣的圖，全部配完就結束，越快越好"; say("一起來翻牌！");
     } else {
       g.holes = Array.from({ length: 9 }, () => ({ up: 0, kind: "", hit: false }));
-      bd.innerHTML = '<div class="moles">' + g.holes.map((h, i) => '<div class="hole" data-hole="' + i + '"><img src="' + FR + MOLE.up + '.png" alt=""></div>').join("") + '</div>';
+      bd.innerHTML = '<div class="moles">' + g.holes.map((h, i) => '<div class="hole" data-hole="' + i + '"><div class="pop"><img src="' + FR + MOLE.up + '.png" alt=""></div></div>').join("") + '</div>';
       $("gamehint").textContent = "兔子探頭就點牠，看牙兔加倍 2 分"; say("抓到我就給你分數！");
     }
     $("gamebtns").style.display = "none"; $("gamehint").style.display = "";

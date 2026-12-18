@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="桌面寵物">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/rabbit-happy">
+<title>桌面寵物</title>
+<style>
+  :root { --fg:#f4f1ec; --dim:#9a958e; --line:#2a2a2e; --card:#141416; --accent:#ffb4c2; --food:#f5c36b; --joy:#ff8fa3; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+  html,body { margin:0; background:#000; color:var(--fg); font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; overscroll-behavior:none; }
+  body { min-height:100vh; padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 84px); }
+  .wrap { max-width:440px; margin:0 auto; }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--dim); margin-bottom:10px; }
+  .top b { color:var(--fg); font-size:17px; }
+  .iconbtn { background:none; border:none; color:var(--dim); font-size:20px; padding:2px 6px; flex:none; }
+
+  /* 舞台：寵物住的房間 */
+  .stage { position:relative; height:270px; border-radius:24px; overflow:hidden; border:1px solid var(--line); touch-action:manipulation; }
+  .room-night  { background:linear-gradient(#0b0d1a 0%, #151a33 62%, #241d2e 62%, #1a1520 100%); }
+  .room-grass  { background:linear-gradient(#9fd3f0 0%, #d8effa 58%, #7cc46e 58%, #5aa24f 100%); }
+  .room-bed    { background:linear-gradient(#3b2f2a 0%, #574437 60%, #8a6a4c 60%, #6e5239 100%); }
+  .room-beach  { background:linear-gradient(#5ec3ef 0%, #a7e2f7 45%, #3fa6d6 45%, #3fa6d6 58%, #f2dca5 58%, #e6c987 100%); }
+  .room-snow   { background:linear-gradient(#9fb6cc 0%, #d6e2ee 60%, #f4f8fb 60%, #e3ebf2 100%); }
+  .deco { position:absolute; font-size:34px; pointer-events:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .stars { position:absolute; inset:0 0 40% 0; pointer-events:none;
+    background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 15%,#fff,transparent),radial-gradient(1px 1px at 72% 45%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 25%,#fff,transparent),radial-gradient(1px 1px at 45% 35%,#fff,transparent); }
+  .petbox { position:absolute; bottom:18px; left:0; width:120px; height:120px; will-change:transform; }
+  .petface { width:100%; height:100%; transform-origin:50% 100%; }
+  .petface img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
+  .breathe { animation:breathe 2.4s ease-in-out infinite; }
+  .hop { animation:hop .45s ease-in-out infinite; }
+  .spin { animation:spin .7s ease-in-out; }
+  .shake { animation:shake .4s linear infinite; }
+  .jump { animation:jump .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes breathe { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.03,.97); } }
+  @keyframes hop { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+  @keyframes spin { 0% { transform:rotate(0); } 100% { transform:rotate(360deg); } }
+  @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-4px) rotate(-3deg); } 75% { transform:translateX(4px) rotate(3deg); } }
+  @keyframes jump { 0% { transform:translateY(0) scale(1); } 40% { transform:translateY(-30px) scale(1.05); } 100% { transform:translateY(0) scale(1); } }
+  .fx { position:absolute; pointer-events:none; font-size:22px; animation:floatup 1.4s ease-out forwards; }
+  @keyframes floatup { 0% { opacity:0; transform:translateY(0) scale(.6); } 20% { opacity:1; transform:translateY(-10px) scale(1); } 100% { opacity:0; transform:translateY(-70px) scale(1.1); } }
+  .zzz { position:absolute; font-size:18px; color:#cfd8ff; font-weight:700; pointer-events:none; animation:zzz 2.6s ease-out infinite; }
+  @keyframes zzz { 0% { opacity:0; transform:translate(0,0) scale(.7); } 30% { opacity:1; } 100% { opacity:0; transform:translate(22px,-50px) scale(1.3); } }
+  .bubble { position:absolute; background:#fff; color:#222; font-size:13px; padding:5px 10px; border-radius:12px; white-space:nowrap; pointer-events:none; transform:translateX(-50%); transition:opacity .3s; }
+  .moodtag:empty, .weathertag:empty { display:none; }
+  .moodtag { position:absolute; top:10px; left:12px; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:999px; font-size:13px; }
+  .weathertag { position:absolute; top:10px; right:12px; background:rgba(0,0,0,.45); padding:4px 10px; border-radius:999px; font-size:13px; }
+
+  .bars { display:flex; gap:16px; margin:12px 2px 4px; font-size:13px; color:var(--dim); }
+  .bar { display:flex; align-items:center; gap:6px; }
+  .dots { display:flex; gap:3px; }
+  .dots i { width:13px; height:8px; border-radius:4px; background:var(--line); }
+  .food .dots i.on { background:var(--food); } .joy .dots i.on { background:var(--joy); }
+  .row { display:flex; gap:8px; margin:12px 0; }
+  button { font:inherit; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 0; flex:1; font-size:15px; font-weight:600; }
+  button:active { transform:scale(.96); }
+  button[disabled] { opacity:.35; }
+  button.sel { border-color:var(--accent); color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px; margin:10px 0; }
+  .card h2 { font-size:13px; color:var(--dim); font-weight:500; margin:0 0 8px; }
+  .partner { display:flex; gap:12px; align-items:center; }
+  .partner img { width:58px; height:58px; border-radius:12px; object-fit:contain; background:#1d1d20; flex:none; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button { flex:none; padding:8px 14px; font-size:14px; font-weight:500; border-radius:999px; }
+  .small { font-size:13px; color:var(--dim); line-height:1.5; }
+  .log div { font-size:13px; color:var(--dim); padding:3px 0; }
+  .pick { text-align:center; padding-top:40px; }
+  .pick .row button { padding:18px 0; }
+  .pick img { width:110px; height:110px; object-fit:contain; display:block; margin:0 auto 8px; }
+
+  /* 分頁 */
+  .tabs { position:fixed; left:0; right:0; bottom:0; display:flex; background:rgba(10,10,12,.92); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-top:1px solid var(--line); padding:6px 8px calc(env(safe-area-inset-bottom) + 6px); z-index:5; }
+  .tabs button { background:none; border:none; font-size:12px; font-weight:500; color:var(--dim); padding:6px 0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .tabs button span { font-size:22px; }
+  .tabs button.on { color:var(--fg); }
+  .page { display:none; } .page.on { display:block; }
+
+  /* 遊戲 */
+  .gamebar { position:absolute; top:10px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.55); padding:4px 12px; border-radius:999px; font-size:14px; font-weight:600; z-index:2; white-space:nowrap; }
+  .drop { position:absolute; font-size:30px; pointer-events:none; }
+  .ball { position:absolute; width:44px; height:44px; font-size:38px; line-height:44px; text-align:center; z-index:4; pointer-events:none; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid button { padding:12px 0; font-size:14px; font-weight:500; }
+  .album { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .shot { border-radius:14px; overflow:hidden; border:1px solid var(--line); position:relative; aspect-ratio:1; }
+  .shot img { position:absolute; left:15%; bottom:8%; width:70%; height:70%; object-fit:contain; }
+  .shot small { position:absolute; left:6px; top:5px; font-size:10px; color:#fff; background:rgba(0,0,0,.4); padding:1px 6px; border-radius:999px; }
+  textarea { width:100%; min-height:70px; background:#0c0c0e; color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; font-size:15px; -webkit-user-select:text; user-select:text; resize:vertical; }
+  .day { border-top:1px solid var(--line); padding:8px 0; }
+  .day:first-child { border-top:none; }
+  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 86px); transform:translateX(-50%); background:#2a2a2e; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:9; white-space:nowrap; }
+  .toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  const PIC = "img/";   // 去背的圖放在網站自己的 img 資料夾
+  const SYNC = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-sync";
+  const FOOD_H = 3 * 3600000, JOY_H = 4 * 3600000, FAST = 20000, SHOW = 60000, ANGRY = 30 * 60000;
+  const NAME = { rabbit: "兔子", penguin: "企鵝" }, OTHER = { rabbit: "penguin", penguin: "rabbit" };
+  // 紙條只傳編號，兩邊顯示同一句；0–5 跟 widget 一樣，6 是「戳一下」
+  const NOTES = ["想你了", "吃飯沒", "早安", "晚安", "加油", "抱抱", "戳一下"];
+  const POKE = 6;
+  const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人" };
+  const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口" };
+  const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照" };
+  const SNACK = { rabbit: ["🥕", "🍓", "🥬"], penguin: ["🐟", "🦐", "🍣"] };
+  const ROOMS = { night: "星空", grass: "草地", bed: "臥室", beach: "海邊", snow: "雪地" };
+  const DECOS = { plant: ["🪴", "盆栽", 8, 18], lamp: ["🛋️", "沙發", 72, 14], tree: ["🌳", "大樹", 80, 30], flower: ["🌷", "花", 22, 10], snowman: ["⛄", "雪人", 60, 12], house: ["🏠", "小屋", 4, 26], moon: ["🌙", "月亮", 82, 72], ball: ["🎈", "氣球", 40, 62] };
+  const WEARS = { auto: "跟天氣", none: "不穿", cold: "羽絨衣", rain: "雨衣", sun: "墨鏡" };
+
+  // 配對碼放在網址 # 後面，第一次打開時記下來；檔案本身沒有配對碼
+  const hash = decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
+  if (/^[A-Z0-9]{6,32}$/.test(hash)) localStorage.setItem("pet.pair", hash);
+  const PAIR = localStorage.getItem("pet.pair") || "";
+
+  const blank = { who: "", food: 3, joy: 3, fAt: 0, jAt: 0, log: [], lastPet: 0, glareAt: 0, biteAt: 0, angryUntil: 0, bites: 0, wx: null, partner: null, partnerAt: 0, pending: 0, sent: null, seenNote: 0, lastIn: null,
+    room: "night", decos: ["plant", "moon"], wearMode: "auto", sound: true, album: [], days: {}, tab: "pet", best: { catch: 0, ball: 0 } };
+  let s; try { s = { ...blank, ...JSON.parse(localStorage.getItem("pet.state") || "{}") }; } catch { s = { ...blank }; }
+  if (!Array.isArray(s.log)) s.log = []; if (!Array.isArray(s.album)) s.album = []; if (!s.days || typeof s.days !== "object") s.days = {}; if (!s.best) s.best = { catch: 0, ball: 0 };
+  const save = () => { try { localStorage.setItem("pet.state", JSON.stringify(s)); } catch {} };
+  const now = () => Date.now();
+  const clamp = v => Math.max(0, Math.min(4, v));
+  const food = () => clamp(s.food - (now() - (s.fAt || now())) / FOOD_H);
+  const joy = () => clamp(s.joy - (now() - (s.jAt || now())) / JOY_H);
+  const angry = () => now() < (s.angryUntil || 0);
+  const dayKey = (t = now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const count = k => { const d = s.days[dayKey()] = s.days[dayKey()] || {}; d[k] = (d[k] || 0) + 1;
+    const keys = Object.keys(s.days).sort(); while (keys.length > 60) delete s.days[keys.shift()]; };
+  const add = (k, extra = {}) => { s.log = [{ k, at: now(), ...extra }, ...s.log].slice(0, 30); count(k); };
+  const TESTH = /[?&]testhour=(\d+)/.exec(location.search); const hourNow = () => TESTH ? +TESTH[1] : new Date().getHours();
+  const moodOf = () => { const h = hourNow(), f = Math.ceil(food()), j = Math.ceil(joy());
+    if (now() - (s.biteAt || 0) < SHOW) return "bite";
+    if (angry()) return "angry";
+    if (now() - (s.glareAt || 0) < SHOW) return "glare";
+    if (f === 0) return "starving";
+    if (h >= 23 || h < 7) return "sleepy";
+    return f >= 3 && j >= 3 ? "happy" : "ok"; };
+  const RAINY = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+  const wxWear = w => !w ? null : RAINY(w.code) || w.pop >= 50 ? "rain" : w.lo <= 14 || w.feel <= 14 ? "cold" : w.hi >= 28 ? "sun" : null;
+  const wearNow = () => s.wearMode === "auto" ? wxWear(s.wx) : s.wearMode === "none" ? null : s.wearMode;
+  const SKY = c => c == null ? "" : c === 0 ? "晴" : c <= 2 ? "多雲" : c === 3 ? "陰" : c <= 48 ? "霧" : c <= 57 ? "毛毛雨" : c <= 67 ? "下雨" : c <= 77 ? "下雪" : c <= 82 ? "陣雨" : c <= 86 ? "陣雪" : "雷雨";
+  const tipOf = w => { if (!w) return ""; const top = w.lo <= 10 ? "羽絨衣" : w.lo <= 15 ? "厚外套" : w.lo <= 20 ? "薄外套" : w.hi >= 30 ? "短袖防曬" : w.hi >= 26 ? "短袖" : "長袖";
+    return "穿" + top + (RAINY(w.code) || w.pop >= 50 ? "，帶傘" : w.hi >= 28 ? "，戴墨鏡" : ""); };
+  const picOf = (who, mood, wear) => PIC + who + "-" + (wear && (mood === "happy" || mood === "ok") ? wear : mood) + ".png";
+  const ago = t => { const m = Math.round((now() - t) / 60000); return m < 1 ? "剛剛" : m < 60 ? m + " 分鐘前" : m < 1440 ? Math.round(m / 60) + " 小時前" : Math.round(m / 1440) + " 天前"; };
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = id => document.getElementById(id);
+  const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1800); };
+
+  // 聲音：用瀏覽器自己合成，不用另外下載檔案
+  let ac = null;
+  const tone = (notes, type = "sine", vol = 0.12) => { if (!s.sound) return;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+      let t = ac.currentTime; for (const [f, d] of notes) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.8; } } catch {} };
+  const SFX = { eat: () => tone([[330, .08], [262, .08], [330, .08], [262, .1]], "square", .05), pet: () => tone([[660, .12], [880, .18]]), heart: () => tone([[523, .1], [659, .1], [784, .2]]),
+    note: () => tone([[880, .1], [1175, .18]]), bite: () => tone([[180, .15], [120, .2]], "sawtooth", .06), glare: () => tone([[300, .2]], "triangle"), poke: () => tone([[1046, .06], [784, .1]], "triangle"),
+    catch: () => tone([[988, .07]], "triangle", .08), miss: () => tone([[220, .12]], "triangle", .06), kick: () => tone([[392, .06], [523, .08]], "square", .04), win: () => tone([[523, .1], [659, .1], [784, .1], [1046, .25]]),
+    snap: () => tone([[1500, .03], [900, .05]], "square", .04) };
+
+  // ── 同步：開著網頁時每 8 秒問一次，對方的愛心、紙條、戳一下幾秒內就出現
+  let syncing = false;
+  async function sync() {
+    if (!s.who || !PAIR || syncing) return; syncing = true; const send = s.pending || 0;
+    try {
+      const r = await fetch(SYNC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: s.who, hearts: send,
+        state: { mood: moodOf(), food: Math.ceil(food()), joy: Math.ceil(joy()), bites: s.bites || 0, wear: wearNow() || "", ...(s.sent ? { note: s.sent } : {}) } }) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json(); s.pending = Math.max(0, (s.pending || 0) - send);
+      if (j.partner && !s.partner) add("meet");
+      if (j.partner) { s.partner = j.partner; s.partnerAt = j.partner_at ? Date.parse(j.partner_at) : now(); }
+      const pn = j.partner && j.partner.note;
+      if (pn && Number.isInteger(pn.n) && pn.at > (s.seenNote || 0)) {
+        const first = !s.seenNote; s.seenNote = pn.at; const at = Math.min(pn.at, now());
+        if (pn.n === POKE) { s.log = [{ k: "poke_in", at }, ...s.log].slice(0, 30); count("poke_in"); if (!first) { react("poke"); toast(NAME[OTHER[s.who]] + "戳了你一下"); } }
+        else { s.lastIn = { n: pn.n, at }; s.log = [{ k: "note_in", n: pn.n, at }, ...s.log].slice(0, 30); count("note_in"); if (!first) { SFX.note(); playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080); say("「" + (NOTES[pn.n] || "…") + "」"); toast("收到紙條「" + (NOTES[pn.n] || "…") + "」"); } }
+      }
+      if (j.hearts > 0) { s.joy = clamp(joy() + j.hearts); s.jAt = now(); add("heart_in", { n: j.hearts }); SFX.heart(); playAnim(["petted-1", "wave-2", "wave-3", "wave-2"], 300, 2400); for (let i = 0; i < Math.min(5, j.hearts); i++) setTimeout(() => fx("💗"), i * 250); toast("收到 " + j.hearts + " 顆愛心"); }
+      s.offline = false;
+    } catch (e) { s.offline = true; }
+    syncing = false; save(); refresh();
+  }
+
+  // ── 天氣：iPhone 會問能不能用位置；沒回答或不給，就先用台北
+  async function weather(force) {
+    if (!force && s.wx && now() - s.wx.at < 2 * 3600000) return;
+    const pos = await new Promise(ok => { let done = false; const fin = v => { if (!done) { done = true; ok(v); } };
+      setTimeout(() => fin(null), 9000);
+      try { if (!navigator.geolocation) return fin(null);
+        navigator.geolocation.getCurrentPosition(p => fin(p.coords), () => fin(null), { maximumAge: 1800000, timeout: 8000 }); } catch { fin(null); } });
+    const lat = pos ? pos.latitude : 25.03, lon = pos ? pos.longitude : 121.56;
+    try {
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(2) + "&longitude=" + lon.toFixed(2) + "&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=1");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json(), c = j.current, d = j.daily; if (!c || typeof c.temperature_2m !== "number") throw new Error("no data");
+      s.wx = { t: c.temperature_2m, feel: c.apparent_temperature ?? c.temperature_2m, code: c.weather_code ?? d.weather_code[0], hi: d.temperature_2m_max[0], lo: d.temperature_2m_min[0], pop: d.precipitation_probability_max[0] ?? 0, guess: !pos, at: now() };
+      s.wxErr = false;
+    } catch { s.wxErr = true; }
+    save(); refresh();
+  }
+
+  // ── 兔子的連續動作圖：只在沒穿衣服時用，企鵝還沒有動作圖就照舊
+  const FR = "img/rabbit-";
+  let shot = null, idleAt = 0, walkT = 0;
+  const playAnim = (frames, ms, dur) => { if (s.who !== "rabbit") return; const t = performance.now(); shot = { frames, ms, start: t, until: t + dur }; };
+  const dressed = () => { const m = moodOf(); return !!wearNow() && (m === "happy" || m === "ok"); };
+  function frameSrc(t, moving) {
+    if (s.who !== "rabbit" || dressed()) return null;
+    if (shot) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
+    const mood = moodOf();
+    if (game) return game.kind === "catch" ? FR + "catch.png" : FR + "walk-" + (1 + Math.floor(t / 140) % 4) + ".png";
+    if (mood === "sleepy") return FR + "sleep-" + (1 + Math.floor(t / 1200) % 2) + ".png";
+    if (mood !== "happy" && mood !== "ok") return null;
+    if (moving) return FR + "walk-" + (1 + Math.floor(t / (mood === "happy" ? 140 : 180)) % 4) + ".png";
+    if (t > idleAt) { idleAt = t + 3000 + Math.random() * 4000; const r = Math.random();
+      if (r < 0.55) playAnim(["blink"], 160, 160);
+      else if (r < 0.8) playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080);
+      else playAnim(["sit", "jump-2", "sit"], 320, 960);
+      if (shot) return FR + shot.frames[0] + ".png"; }
+    return null;
+  }
+
+  // ── 動作
+  const bumpFace = cls => { const f = $("face"); if (!f) return; f.classList.remove("spin", "jump", "shake"); void f.offsetWidth; f.classList.add(cls); setTimeout(() => f.classList.remove(cls), cls === "shake" ? 1200 : 800); };
+  const react = kind => { if (kind === "poke") { SFX.poke(); playAnim(["poked"], 1200, 1200); bumpFace("jump"); fx("👉"); } };
+  const act = {
+    pick(who) { s.who = who; add("egg"); save(); build(); preload(); sync(); weather(); },
+    feed() { if (angry()) { s.angryUntil = 0; s.biteAt = 0; s.joy = clamp(Math.max(joy(), 2) + 1); s.jAt = now(); add("snack"); toast("吃了零食，和好了"); SFX.eat(); fx(SNACK[s.who][1]); playAnim(["eat-1", "eat-2"], 300, 2100); bumpFace("jump"); }
+      else { const c = food(); if (c > 3.5) { toast("吃飽了，不吃了"); say("飽了～"); return; } s.food = clamp(c + 1); s.fAt = now(); add("feed"); SFX.eat(); fx(SNACK[s.who][0]); playAnim(["eat-1", "eat-2"], 300, 2100); bumpFace("jump"); }
+      save(); refresh(); sync(); },
+    pet() { if (angry()) { toast("還在生氣，先餵零食"); bumpFace("shake"); return; }
+      const fast = now() - (s.lastPet || 0) < FAST; s.lastPet = now();
+      if (fast && now() - (s.glareAt || 0) < SHOW) { s.bites = (s.bites || 0) + 1; s.biteAt = now(); s.glareAt = 0; s.angryUntil = now() + ANGRY; s.joy = clamp(joy() - 1); s.jAt = now(); add("bite"); SFX.bite(); bumpFace("shake"); fx("💢"); }
+      else if (fast) { s.glareAt = now(); add("glare"); SFX.glare(); say("哼"); }
+      else { s.joy = clamp(joy() + 1); s.jAt = now(); add("pet"); SFX.pet(); playAnim(["petted-1", "blink", "petted-1"], 500, 1500); bumpFace("spin"); fx("💕"); }
+      save(); refresh(); sync(); },
+    heart() { if ((s.pending || 0) >= 5) { toast("愛心還在路上"); return; } s.pending = (s.pending || 0) + 1; add("heart_out"); SFX.heart(); playAnim(["petted-1"], 900, 900); fx("💗"); toast("送出一顆愛心"); save(); refresh(); sync(); },
+    poke() { if (s.sent && s.sent.n === POKE && now() - s.sent.at < 5000) { toast("戳太快了"); return; } s.sent = { n: POKE, at: now() }; add("poke_out"); SFX.poke(); playAnim(["wave-1", "wave-2", "wave-3"], 220, 660); toast("戳了" + NAME[OTHER[s.who]] + "一下"); save(); refresh(); sync(); },
+    note(n) { s.sent = { n, at: now() }; add("note_out", { n }); SFX.note(); playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 240, 960); toast("傳了「" + NOTES[n] + "」"); save(); refresh(); sync(); },
+    tab(t) { if (game) endGame(true); s.tab = t; save(); build(); window.scrollTo(0, 0); },
+    room(r) { s.room = r; save(); build(); },
+    deco(d) { s.decos = s.decos.includes(d) ? s.decos.filter(x => x !== d) : [...s.decos, d]; save(); build(); },
+    wear(w) { s.wearMode = w; save(); build(); sync(); },
+    sound() { s.sound = !s.sound; save(); if (s.sound) SFX.pet(); refresh(); },
+    photo() { const shot = { at: now(), who: s.who, mood: moodOf(), wear: wearNow(), room: s.room, decos: [...s.decos] }; s.album = [shot, ...s.album].slice(0, 60); add("photo"); SFX.snap();
+      const st = $("stage"); if (st) { st.style.filter = "brightness(2)"; setTimeout(() => st.style.filter = "", 120); } toast("拍好了，放進相簿"); save(); refresh(); },
+    delphoto(i) { s.album.splice(i, 1); save(); build(); },
+    diary() { const t = ($("diarytext") || {}).value || ""; const d = s.days[dayKey()] = s.days[dayKey()] || {}; d.text = t.slice(0, 500); save(); toast("日記存好了"); build(); },
+    game(kind) { startGame(kind); },
+  };
+
+  // ── 舞台上的寵物：自己走來走去，睡覺時打呼，生氣時發抖
+  let pet = { x: 40, dir: 1, target: 120, wait: 0 }, raf = 0, last = 0, game = null;
+  const stageW = () => ($("stage") || {}).clientWidth || 320;
+  function loop(t) {
+    raf = requestAnimationFrame(loop); const dt = Math.min(50, t - (last || t)); last = t;
+    const box = $("petbox"), face = $("face"); if (!box || !face) return;
+    const W = stageW() - 120, mood = moodOf();
+    if (game) { gameTick(dt); }
+    else {
+      const still = mood === "sleepy" || mood === "angry" || mood === "starving" || mood === "bite";
+      if (!still) {
+        if (pet.wait > 0) pet.wait -= dt;
+        else { const dx = pet.target - pet.x, sp = (mood === "happy" ? 0.06 : 0.035) * dt;
+          if (Math.abs(dx) <= sp) { pet.x = pet.target; pet.wait = 1200 + Math.random() * 3000; pet.target = Math.random() * W; }
+          else { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); } }
+      }
+      const moving = !still && pet.wait <= 0; walkT = moving ? t : walkT;
+      face.classList.toggle("hop", moving && !frameSrc(t, moving)); face.classList.toggle("breathe", !moving && mood !== "angry");
+      if (mood === "angry" && !face.classList.contains("shake")) face.classList.add("shake");
+      if (mood !== "angry" && face.classList.contains("shake") && !face.dataset.keep) face.classList.remove("shake");
+    }
+    pet.x = Math.max(0, Math.min(W, pet.x));
+    box.style.transform = "translateX(" + pet.x + "px)";
+    const img = $("petimg"); if (img) { img.style.transform = pet.dir < 0 ? "scaleX(-1)" : "";
+      const src = frameSrc(t, !game && walkT === t) || picOf(s.who, mood, wearNow()); if (img.getAttribute("src") !== src) img.setAttribute("src", src); }
+    const z = $("zzz"); if (z) z.style.display = moodOf() === "sleepy" && !game ? "" : "none";
+    const b = $("bubble"); if (b) b.style.left = (pet.x + 60) + "px";
+  }
+  const fx = (ch, x, y) => { const st = $("stage"); if (!st) return; const e = document.createElement("div"); e.className = "fx"; e.textContent = ch;
+    e.style.left = ((x ?? pet.x + 45 + (Math.random() * 40 - 20))) + "px"; e.style.bottom = ((y ?? 120)) + "px"; st.appendChild(e); setTimeout(() => e.remove(), 1500); };
+  const say = t => { const b = $("bubble"); if (!b) return; b.textContent = t; b.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => b.style.opacity = 0, 2200); };
+
+  // ── 小遊戲
+  function startGame(kind) {
+    if (angry()) { toast("還在生氣，先餵零食"); return; }
+    if (moodOf() === "sleepy") { toast("牠在睡覺，明天早上再玩"); return; }
+    game = { kind, left: 20000, score: 0, miss: 0, items: [], spawn: 0, ball: null };
+    const st = $("stage"); const bar = document.createElement("div"); bar.className = "gamebar"; bar.id = "gamebar"; st.appendChild(bar);
+    if (kind === "ball") { const b = document.createElement("div"); b.className = "ball"; b.id = "ball"; b.textContent = "⚽"; st.appendChild(b);
+      game.ball = { x: stageW() / 2, y: 160, vx: 0.12, vy: 0 };
+    }
+    $("gamebtns").style.display = "none"; $("gamehint").textContent = kind === "catch" ? "點房間左邊或右邊，讓寵物去接掉下來的食物" : "點球把它踢高，不要讓它掉到地上太久";
+    $("gamehint").style.display = ""; say(kind === "catch" ? "接接看！" : "來玩球！");
+  }
+  function gameTick(dt) {
+    const g = game, st = $("stage"); if (!st) return; const H = st.clientHeight, W = stageW(); g.left -= dt;
+    if (g.kind === "catch") {
+      g.spawn -= dt; if (g.spawn <= 0) { g.spawn = 700 + Math.random() * 500; const e = document.createElement("div"); e.className = "drop"; e.textContent = SNACK[s.who][Math.floor(Math.random() * 3)];
+        const it = { x: 10 + Math.random() * (W - 50), y: -30, v: 0.12 + Math.random() * 0.08, el: e }; st.appendChild(e); g.items.push(it); }
+      const dx = pet.target - pet.x, sp = 0.32 * dt; if (Math.abs(dx) > sp) { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); } else pet.x = pet.target;
+      for (const it of g.items) { it.y += it.v * dt; it.el.style.left = it.x + "px"; it.el.style.top = it.y + "px";
+        if (it.y > H - 130 && it.y < H - 40 && it.x > pet.x - 10 && it.x < pet.x + 100) { it.done = true; g.score++; SFX.catch(); playAnim(["eat-1"], 400, 400); fx("✨", it.x, 100); }
+        else if (it.y > H) { it.done = true; g.miss++; } }
+      g.items = g.items.filter(it => { if (it.done) it.el.remove(); return !it.done; });
+    } else {
+      const b = g.ball; b.vy -= 0.0011 * dt; b.y += b.vy * dt; b.x += b.vx * dt;
+      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx); } if (b.x > W - 44) { b.x = W - 44; b.vx = -Math.abs(b.vx); }
+      if (b.y > H - 50) { b.y = H - 50; b.vy = 0; }
+      if (b.y <= 20) { b.y = 20; b.vy = Math.abs(b.vy) * 0.6; g.miss += dt; b.vx *= 0.98; }
+      const el = $("ball"); if (el) { el.style.left = b.x + "px"; el.style.bottom = b.y + "px"; el.style.transform = "rotate(" + (b.x * 3) + "deg)"; }
+      const tx = b.x < W / 2 ? b.x + 50 : b.x - 120, dx = tx - pet.x, sp = 0.18 * dt; if (Math.abs(dx) > sp) { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); }
+    }
+    const bar = $("gamebar"); if (bar) bar.textContent = (g.kind === "catch" ? "接到 " : "踢了 ") + g.score + "　還有 " + Math.ceil(Math.max(0, g.left) / 1000) + " 秒";
+    if (g.left <= 0) endGame(false);
+  }
+  function endGame(quiet) {
+    const g = game; if (!g) return; game = null;
+    for (const it of g.items) it.el.remove(); const b = $("ball"); if (b) b.remove(); const bar = $("gamebar"); if (bar) bar.remove();
+    if (quiet) return;
+    const gb = $("gamebtns"); if (gb) gb.style.display = ""; const gh = $("gamehint"); if (gh) gh.style.display = "none";
+    const best = s.best[g.kind] || 0; if (g.score > best) s.best[g.kind] = g.score;
+    let msg = (g.kind === "catch" ? "接到 " : "踢了 ") + g.score + (g.kind === "catch" ? " 個" : " 下");
+    if (g.score >= 5) { s.joy = clamp(joy() + 1); s.jAt = now(); msg += "，心情 +1";
+      if (g.kind === "catch" && food() <= 3.5) { s.food = clamp(food() + 1); s.fAt = now(); msg += "，飽足 +1"; } SFX.win(); playAnim(["sit", "jump-2", "sit", "jump-2", "sit"], 300, 1500); bumpFace("spin"); fx("🎉"); }
+    else say("再玩一次嘛");
+    add("game", { g: g.kind, n: g.score }); toast(msg); save(); refresh(); sync();
+  }
+  document.addEventListener("pointerdown", e => { if (!game || game.kind !== "ball") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
+    const r = st.getBoundingClientRect(), b = game.ball, cx = r.left + b.x + 22, cy = r.bottom - b.y - 22;
+    if (Math.hypot(e.clientX - cx, e.clientY - cy) > 70) return; e.preventDefault();
+    b.vy = 0.55 + Math.random() * 0.15; b.vx = (Math.random() - 0.5) * 0.5; game.score++; SFX.kick(); playAnim(["sit", "jump-2"], 200, 600); });
+  document.addEventListener("pointerdown", e => { if (!game || game.kind !== "catch") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
+    const r = st.getBoundingClientRect(); pet.target = Math.max(0, Math.min(stageW() - 120, e.clientX - r.left - 60)); });
+
+  // ── 畫面
+  const dots = n => '<span class="dots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < n ? "on" : "") + '"></i>').join("") + '</span>';
+  const decoHTML = (list, size) => list.filter(d => DECOS[d]).map(d => { const [ch, , x, y] = DECOS[d]; return '<div class="deco" style="left:' + x + '%;bottom:' + y + '%' + (size ? ';font-size:' + size + 'px' : '') + '">' + ch + '</div>'; }).join("");
+  const stageHTML = () => '<div class="stage room-' + esc(s.room) + '" id="stage">' + (s.room === "night" ? '<div class="stars"></div>' : '') + decoHTML(s.decos) +
+    '<div class="moodtag" id="moodtag"></div><div class="weathertag" id="wxtag"></div>' +
+    '<div class="petbox" id="petbox"><div class="zzz" id="zzz" style="left:78px;top:-6px">Z z</div><div class="petface breathe" id="face"><img id="petimg" alt=""></div></div>' +
+    '<div class="bubble" id="bubble" style="bottom:150px;opacity:0"></div></div>';
+
+  function build() {
+    const app = $("app");
+    if (!PAIR) { app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700">還沒配對</p><p class="small">請用對方傳給你的完整連結打開這一頁。</p></div>'; return; }
+    if (!s.who) {
+      app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700;margin-bottom:4px">選一隻寵物</p><p class="small">選對方沒有的那一隻</p><div class="row">' +
+        ["rabbit", "penguin"].map(w => '<button data-pick="' + w + '"><img src="' + PIC + w + '-happy.png" alt="">' + NAME[w] + '</button>').join("") + '</div></div>';
+      return;
+    }
+    const pw = OTHER[s.who], t = s.tab;
+    let html = '<div class="top"><b>' + NAME[s.who] + '</b><span id="topinfo"></span><button class="iconbtn" data-act="sound" id="soundbtn"></button></div>';
+    html += '<div class="page' + (t === "pet" ? " on" : "") + '">' + (t === "pet" ? stageHTML() : "") +
+      '<div class="bars"><span class="bar food">飽足 <span id="foodbar"></span></span><span class="bar joy">心情 <span id="joybar"></span></span><span class="small" id="bites"></span></div>' +
+      '<div class="row"><button data-act="feed" id="feedbtn">餵飯</button><button data-act="pet" id="petbtn">摸摸</button><button data-act="heart">送愛心</button><button data-act="poke">戳一下</button></div>' +
+      '<div class="card"><h2>' + NAME[pw] + '</h2><div id="partner"></div></div>' +
+      '<div class="card"><h2>傳紙條</h2><div class="chips">' + NOTES.slice(0, 6).map((x, i) => '<button data-note="' + i + '">' + x + '</button>').join("") + '</div></div>' +
+      '<div class="card"><h2>今天天氣</h2><div id="wx" class="small"></div></div>' +
+      '<div class="card log"><h2>最近</h2><div id="log"></div></div></div>';
+    html += '<div class="page' + (t === "game" ? " on" : "") + '">' + (t === "game" ? stageHTML() : "") +
+      '<p class="small" id="gamehint" style="display:none;margin:10px 4px"></p>' +
+      '<div id="gamebtns"><div class="card"><h2>接食物</h2><p class="small">20 秒內接住掉下來的' + SNACK[s.who].join("") + '。接到 5 個以上，飽足和心情各加一格。最高紀錄 <span id="bestcatch"></span> 個。</p><div class="row"><button data-game="catch">開始</button></div></div>' +
+      '<div class="card"><h2>玩球</h2><p class="small">20 秒內一直點球，把它踢高。踢到 5 下以上，心情加一格。最高紀錄 <span id="bestball"></span> 下。</p><div class="row"><button data-game="ball">開始</button></div></div></div></div>';
+    html += '<div class="page' + (t === "room" ? " on" : "") + '">' + (t === "room" ? stageHTML() : "") +
+      '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries(ROOMS).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
+      '<div class="card"><h2>擺設（點一下放上去或拿掉）</h2><div class="grid">' + Object.entries(DECOS).map(([k, v]) => '<button data-deco="' + k + '"' + (s.decos.includes(k) ? ' class="sel"' : '') + '>' + v[0] + ' ' + v[1] + '</button>').join("") + '</div></div>' +
+      '<div class="card"><h2>衣服</h2><div class="grid">' + Object.entries(WEARS).map(([k, v]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div>' +
+      '<p class="small" style="margin:8px 0 0">開心或還好的時候才會穿上；餓、想睡、生氣時會換回那個表情。</p></div>' +
+      '<div class="row"><button data-act="photo">拍一張照</button></div></div>';
+    html += '<div class="page' + (t === "book" ? " on" : "") + '">' +
+      '<div class="card"><h2>今天的日記</h2><textarea id="diarytext" maxlength="500" placeholder="寫點今天的事…">' + esc((s.days[dayKey()] || {}).text || "") + '</textarea><div class="row" style="margin-bottom:0"><button data-act="diary">存起來</button></div></div>' +
+      '<div class="card"><h2>相簿</h2>' + (s.album.length ? '<div class="album">' + s.album.map((p, i) => '<div class="shot room-' + esc(p.room) + '" data-photo="' + i + '"><small>' + esc(new Date(p.at).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })) + '</small>' + decoHTML(p.decos || [], 16) + '<img src="' + picOf(p.who, p.mood, p.wear) + '" alt=""></div>').join("") + '</div><p class="small" style="margin:8px 0 0">長按照片可以刪掉。</p>'
+        : '<p class="small">還沒有照片。到「房間」按「拍一張照」。</p>') + '</div>' +
+      '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div></div>';
+    html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + '</button>').join("") + '</div>';
+    app.innerHTML = html;
+    refresh();
+  }
+  const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", game: "玩遊戲", photo: "拍照" };
+  function diaryHTML() {
+    const keys = Object.keys(s.days).sort().reverse().slice(0, 14); if (!keys.length) return '<p class="small">還沒有紀錄。</p>';
+    return keys.map(k => { const d = s.days[k]; const parts = Object.keys(DAYWORD).filter(x => d[x]).map(x => DAYWORD[x] + " " + d[x] + " 次");
+      return '<div class="day"><div style="font-size:14px;font-weight:600">' + esc(k.slice(5).replace("-", "/")) + '</div>' + (d.text ? '<div style="font-size:14px;margin:4px 0;white-space:pre-wrap;-webkit-user-select:text;user-select:text">' + esc(d.text) + '</div>' : '') +
+        '<div class="small">' + (parts.join("、") || "沒有互動") + '</div></div>'; }).join(""); }
+
+  // 只更新會變的字和圖，不重畫整頁，寵物才不會一直被打斷
+  function refresh() {
+    if (!s.who || !PAIR) return;
+    const mood = moodOf(), wear = wearNow(), mad = angry(), pw = OTHER[s.who], p = s.partner;
+    const img = $("petimg"); if (img) { const src = frameSrc(performance.now(), false) || picOf(s.who, mood, wear); if (img.getAttribute("src") !== src) img.setAttribute("src", src); img.alt = NAME[s.who] + "，" + WORD[mood]; }
+    const set = (id, h) => { const e = $(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
+    set("moodtag", WORD[mood] + "・" + LINE[mood]);
+    set("wxtag", s.wx ? Math.round(s.wx.t) + "° " + SKY(s.wx.code) : "");
+    set("topinfo", s.offline ? "連線中斷，稍後再試" : "");
+    set("soundbtn", s.sound ? "🔊" : "🔇");
+    set("foodbar", dots(Math.ceil(food()))); set("joybar", dots(Math.ceil(joy()))); set("bites", "被咬 " + (s.bites || 0) + " 次");
+    const fb = $("feedbtn"); if (fb) fb.textContent = mad ? "給零食" : "餵飯"; const pb = $("petbtn"); if (pb) pb.disabled = mad;
+    set("partner", p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +
+        '飽足 ' + esc(p.food ?? "?") + '/4，心情 ' + esc(p.joy ?? "?") + '/4，' + ago(s.partnerAt) + '更新</div>' +
+        (s.lastIn ? '<div class="small">紙條：「' + esc(NOTES[s.lastIn.n] || "…") + '」' + ago(s.lastIn.at) + '</div>' : '') + '</div></div>'
+      : '<div class="small">還沒連上' + NAME[pw] + '，對方打開 widget 後就會出現。</div>');
+    set("wx", s.wx ? Math.round(s.wx.t) + "°，" + SKY(s.wx.code) + "，" + Math.round(s.wx.lo) + "°–" + Math.round(s.wx.hi) + "°，降雨 " + Math.round(s.wx.pop) + "%<br>" + tipOf(s.wx) + (s.wx.guess ? "<br>沒有拿到位置，先用台北的天氣" : "")
+      : s.wxErr ? "天氣暫時抓不到，等一下再試" : "抓天氣中…");
+    set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (e.g === "ball" ? "玩球，踢了 " : "接食物，接到 ") + esc(e.n) : LOG[e.k] || "") + '</div>').join(""));
+    set("bestcatch", String(s.best.catch || 0)); set("bestball", String(s.best.ball || 0));
+  }
+
+  document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { if (e.target.closest("#face") && !game) act.pet(); return; }
+    const d = b.dataset;
+    if (d.pick) act.pick(d.pick); else if (d.act) act[d.act](); else if (d.note) act.note(Number(d.note)); else if (d.tab) act.tab(d.tab);
+    else if (d.room) act.room(d.room); else if (d.deco) act.deco(d.deco); else if (d.wear) act.wear(d.wear); else if (d.game) act.game(d.game); });
+  let press = 0; document.addEventListener("pointerdown", e => { const ph = e.target.closest("[data-photo]"); if (!ph) return; press = setTimeout(() => { if (confirm("刪掉這張照片？")) act.delphoto(Number(ph.dataset.photo)); }, 700); });
+  ["pointerup", "pointercancel", "pointermove"].forEach(ev => document.addEventListener(ev, () => clearTimeout(press)));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); sync(); weather(); } else if (game) endGame(true); });
+  // 先把自己這隻的圖都載好，換表情時才不會閃
+  const preload = () => { if (s.who) { ["happy","ok","sleepy","starving","glare","angry","bite","cold","rain","sun"].forEach(m => { const i = new Image(); i.src = PIC + s.who + "-" + m + ".png"; });
+    if (s.who === "rabbit") ["blink","catch","eat-1","eat-2","jump-2","petted-1","poked","sit","sleep-1","sleep-2","walk-1","walk-2","walk-3","walk-4","wave-1","wave-2","wave-3"].forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); } };
+  build(); preload(); if (s.who) { sync(); weather(); }
+  raf = requestAnimationFrame(loop);
+  setInterval(() => { if (!document.hidden) sync(); }, 8000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+})();
+</script>
+</body>
+</html>

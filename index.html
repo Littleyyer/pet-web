@@ -111,6 +111,8 @@
   // 紙條只傳編號，兩邊顯示同一句；0–5 跟 widget 一樣，6 是「戳一下」
   const NOTES = ["想你了", "吃飯沒", "早安", "晚安", "加油", "抱抱", "戳一下"];
   const POKE = 6;
+  // 企鵝的 widget 叫兔子做的特別動作：10 看牙、11 喝飲料。frames 是動作圖（img/rabbit-xxx.png），還沒有圖時先揮手
+  const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: [] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: [] } };
   const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人" };
   const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口" };
   const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照" };
@@ -187,7 +189,8 @@
       const pn = j.partner && j.partner.note;
       if (pn && Number.isInteger(pn.n) && pn.at > (s.seenNote || 0)) {
         const first = !s.seenNote; s.seenNote = pn.at; const at = Math.min(pn.at, now());
-        if (pn.n === POKE) { s.log = [{ k: "poke_in", at }, ...s.log].slice(0, 30); count("poke_in"); if (!first) { react("poke"); toast(NAME[OTHER[s.who]] + "戳了你一下"); } }
+        if (ACTS[pn.n]) { s.log = [{ k: "act_in", n: pn.n, at }, ...s.log].slice(0, 30); count("act_in"); if (!first && now() - at < 3600000) doAct(pn.n); }
+        else if (pn.n === POKE) { s.log = [{ k: "poke_in", at }, ...s.log].slice(0, 30); count("poke_in"); if (!first) { react("poke"); toast(NAME[OTHER[s.who]] + "戳了你一下"); } }
         else { s.lastIn = { n: pn.n, at }; s.log = [{ k: "note_in", n: pn.n, at }, ...s.log].slice(0, 30); count("note_in"); if (!first) { SFX.note(); playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080); say("「" + (NOTES[pn.n] || "…") + "」"); toast("收到紙條「" + (NOTES[pn.n] || "…") + "」"); } }
       }
       if (j.hearts > 0) { s.joy = clamp(joy() + j.hearts); s.jAt = now(); add("heart_in", { n: j.hearts }); SFX.heart(); playAnim(["petted-1", "wave-2", "wave-3", "wave-2"], 300, 2400); for (let i = 0; i < Math.min(5, j.hearts); i++) setTimeout(() => fx("💗"), i * 250); toast("收到 " + j.hearts + " 顆愛心"); }
@@ -217,10 +220,16 @@
   // ── 兔子的連續動作圖：只在沒穿衣服時用，企鵝還沒有動作圖就照舊
   const FR = "img/rabbit-";
   let shot = null, idleAt = 0, walkT = 0;
-  const playAnim = (frames, ms, dur) => { if (s.who !== "rabbit") return; const t = performance.now(); shot = { frames, ms, start: t, until: t + dur }; };
+  const playAnim = (frames, ms, dur, force) => { if (s.who !== "rabbit") return; const t = performance.now(); shot = { frames, ms, start: t, until: t + dur, force }; };
+  // 特別動作：有動作圖就播 4 輪（穿著衣服也播），沒有圖就先揮手
+  const doAct = n => { const a = ACTS[n]; SFX.note(); bumpFace("jump");
+    if (a.frames.length) playAnim(a.frames, 400, a.frames.length * 400 * 4, true); else playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080);
+    say(a.say); toast(NAME[OTHER[s.who]] + "叫" + NAME[s.who] + a.word); };
   const dressed = () => { const m = moodOf(); return !!wearNow() && (m === "happy" || m === "ok"); };
   function frameSrc(t, moving) {
-    if (s.who !== "rabbit" || dressed()) return null;
+    if (s.who !== "rabbit") return null;
+    if (shot && shot.force) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
+    if (dressed()) return null;
     if (shot) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
     const mood = moodOf();
     if (game) return game.kind === "catch" ? FR + "catch.png" : FR + "walk-" + (1 + Math.floor(t / 140) % 4) + ".png";
@@ -392,7 +401,7 @@
     app.innerHTML = html;
     refresh();
   }
-  const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", game: "玩遊戲", photo: "拍照" };
+  const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
   function diaryHTML() {
     const keys = Object.keys(s.days).sort().reverse().slice(0, 14); if (!keys.length) return '<p class="small">還沒有紀錄。</p>';
     return keys.map(k => { const d = s.days[k]; const parts = Object.keys(DAYWORD).filter(x => d[x]).map(x => DAYWORD[x] + " " + d[x] + " 次");
@@ -417,7 +426,7 @@
       : '<div class="small">還沒連上' + NAME[pw] + '，對方打開 widget 後就會出現。</div>');
     set("wx", s.wx ? Math.round(s.wx.t) + "°，" + SKY(s.wx.code) + "，" + Math.round(s.wx.lo) + "°–" + Math.round(s.wx.hi) + "°，降雨 " + Math.round(s.wx.pop) + "%<br>" + tipOf(s.wx) + (s.wx.guess ? "<br>沒有拿到位置，先用台北的天氣" : "")
       : s.wxErr ? "天氣暫時抓不到，等一下再試" : "抓天氣中…");
-    set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (e.g === "ball" ? "玩球，踢了 " : "接食物，接到 ") + esc(e.n) : LOG[e.k] || "") + '</div>').join(""));
+    set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "act_in" ? NAME[OTHER[s.who]] + "叫你" + esc(ACTS[e.n] ? ACTS[e.n].word : "") : e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (e.g === "ball" ? "玩球，踢了 " : "接食物，接到 ") + esc(e.n) : LOG[e.k] || "") + '</div>').join(""));
     set("bestcatch", String(s.best.catch || 0)); set("bestball", String(s.best.ball || 0));
   }
 

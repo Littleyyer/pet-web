@@ -112,7 +112,7 @@
   const NOTES = ["想你了", "吃飯沒", "早安", "晚安", "加油", "抱抱", "戳一下"];
   const POKE = 6;
   // 企鵝的 widget 叫兔子做的特別動作：10 看牙、11 喝飲料。frames 是動作圖（img/rabbit-xxx.png），還沒有圖時先揮手
-  const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: [] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: [] } };
+  const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: ["dentist-3", "dentist-4", "dentist-2", "dentist-1"] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: ["boba-1", "boba-4", "boba-2", "boba-3"] } };
   const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人" };
   const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口" };
   const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照" };
@@ -223,7 +223,7 @@
   const playAnim = (frames, ms, dur, force) => { if (s.who !== "rabbit") return; const t = performance.now(); shot = { frames, ms, start: t, until: t + dur, force }; };
   // 特別動作：有動作圖就播 4 輪（穿著衣服也播），沒有圖就先揮手
   const doAct = n => { const a = ACTS[n]; SFX.note(); bumpFace("jump");
-    if (a.frames.length) playAnim(a.frames, 400, a.frames.length * 400 * 4, true); else playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080);
+    if (a.frames.length) playAnim(a.frames, 500, a.frames.length * 500 * 4, true); else playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080);
     say(a.say); toast(NAME[OTHER[s.who]] + "叫" + NAME[s.who] + a.word); };
   const dressed = () => { const m = moodOf(); return !!wearNow() && (m === "happy" || m === "ok"); };
   function frameSrc(t, moving) {
@@ -439,7 +439,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); sync(); weather(); } else if (game) endGame(true); });
   // 先把自己這隻的圖都載好，換表情時才不會閃
   const preload = () => { if (s.who) { ["happy","ok","sleepy","starving","glare","angry","bite","cold","rain","sun"].forEach(m => { const i = new Image(); i.src = PIC + s.who + "-" + m + ".png"; });
-    if (s.who === "rabbit") ["blink","catch","eat-1","eat-2","jump-2","petted-1","poked","sit","sleep-1","sleep-2","walk-1","walk-2","walk-3","walk-4","wave-1","wave-2","wave-3"].forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); } };
+    if (s.who === "rabbit") ["blink","catch","eat-1","eat-2","jump-2","petted-1","poked","sit","sleep-1","sleep-2","walk-1","walk-2","walk-3","walk-4","wave-1","wave-2","wave-3", ...ACTS[10].frames, ...ACTS[11].frames].forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); } };
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);

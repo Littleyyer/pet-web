@@ -184,9 +184,9 @@
       if (pn && Number.isInteger(pn.n) && pn.at > (s.seenNote || 0)) {
         const first = !s.seenNote; s.seenNote = pn.at; const at = Math.min(pn.at, now());
         if (pn.n === POKE) { s.log = [{ k: "poke_in", at }, ...s.log].slice(0, 30); count("poke_in"); if (!first) { react("poke"); toast(NAME[OTHER[s.who]] + "戳了你一下"); } }
-        else { s.lastIn = { n: pn.n, at }; s.log = [{ k: "note_in", n: pn.n, at }, ...s.log].slice(0, 30); count("note_in"); if (!first) { SFX.note(); say("「" + (NOTES[pn.n] || "…") + "」"); toast("收到紙條「" + (NOTES[pn.n] || "…") + "」"); } }
+        else { s.lastIn = { n: pn.n, at }; s.log = [{ k: "note_in", n: pn.n, at }, ...s.log].slice(0, 30); count("note_in"); if (!first) { SFX.note(); playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080); say("「" + (NOTES[pn.n] || "…") + "」"); toast("收到紙條「" + (NOTES[pn.n] || "…") + "」"); } }
       }
-      if (j.hearts > 0) { s.joy = clamp(joy() + j.hearts); s.jAt = now(); add("heart_in", { n: j.hearts }); SFX.heart(); for (let i = 0; i < Math.min(5, j.hearts); i++) setTimeout(() => fx("💗"), i * 250); toast("收到 " + j.hearts + " 顆愛心"); }
+      if (j.hearts > 0) { s.joy = clamp(joy() + j.hearts); s.jAt = now(); add("heart_in", { n: j.hearts }); SFX.heart(); playAnim(["petted-1", "wave-2", "wave-3", "wave-2"], 300, 2400); for (let i = 0; i < Math.min(5, j.hearts); i++) setTimeout(() => fx("💗"), i * 250); toast("收到 " + j.hearts + " 顆愛心"); }
       s.offline = false;
     } catch (e) { s.offline = true; }
     syncing = false; save(); refresh();
@@ -210,23 +210,44 @@
     save(); refresh();
   }
 
+  // ── 兔子的連續動作圖：只在沒穿衣服時用，企鵝還沒有動作圖就照舊
+  const FR = "img/rabbit-";
+  let shot = null, idleAt = 0, walkT = 0;
+  const playAnim = (frames, ms, dur) => { if (s.who !== "rabbit") return; const t = performance.now(); shot = { frames, ms, start: t, until: t + dur }; };
+  const dressed = () => { const m = moodOf(); return !!wearNow() && (m === "happy" || m === "ok"); };
+  function frameSrc(t, moving) {
+    if (s.who !== "rabbit" || dressed()) return null;
+    if (shot) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
+    const mood = moodOf();
+    if (game) return game.kind === "catch" ? FR + "catch.png" : FR + "walk-" + (1 + Math.floor(t / 140) % 4) + ".png";
+    if (mood === "sleepy") return FR + "sleep-" + (1 + Math.floor(t / 1200) % 2) + ".png";
+    if (mood !== "happy" && mood !== "ok") return null;
+    if (moving) return FR + "walk-" + (1 + Math.floor(t / (mood === "happy" ? 140 : 180)) % 4) + ".png";
+    if (t > idleAt) { idleAt = t + 3000 + Math.random() * 4000; const r = Math.random();
+      if (r < 0.55) playAnim(["blink"], 160, 160);
+      else if (r < 0.8) playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 260, 2080);
+      else playAnim(["sit", "jump-2", "sit"], 320, 960);
+      if (shot) return FR + shot.frames[0] + ".png"; }
+    return null;
+  }
+
   // ── 動作
   const bumpFace = cls => { const f = $("face"); if (!f) return; f.classList.remove("spin", "jump", "shake"); void f.offsetWidth; f.classList.add(cls); setTimeout(() => f.classList.remove(cls), cls === "shake" ? 1200 : 800); };
-  const react = kind => { if (kind === "poke") { SFX.poke(); bumpFace("jump"); fx("👉"); } };
+  const react = kind => { if (kind === "poke") { SFX.poke(); playAnim(["poked"], 1200, 1200); bumpFace("jump"); fx("👉"); } };
   const act = {
     pick(who) { s.who = who; add("egg"); save(); build(); preload(); sync(); weather(); },
-    feed() { if (angry()) { s.angryUntil = 0; s.biteAt = 0; s.joy = clamp(Math.max(joy(), 2) + 1); s.jAt = now(); add("snack"); toast("吃了零食，和好了"); SFX.eat(); fx(SNACK[s.who][1]); bumpFace("jump"); }
-      else { const c = food(); if (c > 3.5) { toast("吃飽了，不吃了"); say("飽了～"); return; } s.food = clamp(c + 1); s.fAt = now(); add("feed"); SFX.eat(); fx(SNACK[s.who][0]); bumpFace("jump"); }
+    feed() { if (angry()) { s.angryUntil = 0; s.biteAt = 0; s.joy = clamp(Math.max(joy(), 2) + 1); s.jAt = now(); add("snack"); toast("吃了零食，和好了"); SFX.eat(); fx(SNACK[s.who][1]); playAnim(["eat-1", "eat-2"], 300, 2100); bumpFace("jump"); }
+      else { const c = food(); if (c > 3.5) { toast("吃飽了，不吃了"); say("飽了～"); return; } s.food = clamp(c + 1); s.fAt = now(); add("feed"); SFX.eat(); fx(SNACK[s.who][0]); playAnim(["eat-1", "eat-2"], 300, 2100); bumpFace("jump"); }
       save(); refresh(); sync(); },
     pet() { if (angry()) { toast("還在生氣，先餵零食"); bumpFace("shake"); return; }
       const fast = now() - (s.lastPet || 0) < FAST; s.lastPet = now();
       if (fast && now() - (s.glareAt || 0) < SHOW) { s.bites = (s.bites || 0) + 1; s.biteAt = now(); s.glareAt = 0; s.angryUntil = now() + ANGRY; s.joy = clamp(joy() - 1); s.jAt = now(); add("bite"); SFX.bite(); bumpFace("shake"); fx("💢"); }
       else if (fast) { s.glareAt = now(); add("glare"); SFX.glare(); say("哼"); }
-      else { s.joy = clamp(joy() + 1); s.jAt = now(); add("pet"); SFX.pet(); bumpFace("spin"); fx("💕"); }
+      else { s.joy = clamp(joy() + 1); s.jAt = now(); add("pet"); SFX.pet(); playAnim(["petted-1", "blink", "petted-1"], 500, 1500); bumpFace("spin"); fx("💕"); }
       save(); refresh(); sync(); },
-    heart() { if ((s.pending || 0) >= 5) { toast("愛心還在路上"); return; } s.pending = (s.pending || 0) + 1; add("heart_out"); SFX.heart(); fx("💗"); toast("送出一顆愛心"); save(); refresh(); sync(); },
-    poke() { if (s.sent && s.sent.n === POKE && now() - s.sent.at < 5000) { toast("戳太快了"); return; } s.sent = { n: POKE, at: now() }; add("poke_out"); SFX.poke(); toast("戳了" + NAME[OTHER[s.who]] + "一下"); save(); refresh(); sync(); },
-    note(n) { s.sent = { n, at: now() }; add("note_out", { n }); SFX.note(); toast("傳了「" + NOTES[n] + "」"); save(); refresh(); sync(); },
+    heart() { if ((s.pending || 0) >= 5) { toast("愛心還在路上"); return; } s.pending = (s.pending || 0) + 1; add("heart_out"); SFX.heart(); playAnim(["petted-1"], 900, 900); fx("💗"); toast("送出一顆愛心"); save(); refresh(); sync(); },
+    poke() { if (s.sent && s.sent.n === POKE && now() - s.sent.at < 5000) { toast("戳太快了"); return; } s.sent = { n: POKE, at: now() }; add("poke_out"); SFX.poke(); playAnim(["wave-1", "wave-2", "wave-3"], 220, 660); toast("戳了" + NAME[OTHER[s.who]] + "一下"); save(); refresh(); sync(); },
+    note(n) { s.sent = { n, at: now() }; add("note_out", { n }); SFX.note(); playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 240, 960); toast("傳了「" + NOTES[n] + "」"); save(); refresh(); sync(); },
     tab(t) { if (game) endGame(true); s.tab = t; save(); build(); window.scrollTo(0, 0); },
     room(r) { s.room = r; save(); build(); },
     deco(d) { s.decos = s.decos.includes(d) ? s.decos.filter(x => x !== d) : [...s.decos, d]; save(); build(); },
@@ -255,14 +276,15 @@
           if (Math.abs(dx) <= sp) { pet.x = pet.target; pet.wait = 1200 + Math.random() * 3000; pet.target = Math.random() * W; }
           else { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); } }
       }
-      const moving = !still && pet.wait <= 0;
-      face.classList.toggle("hop", moving); face.classList.toggle("breathe", !moving && mood !== "angry");
+      const moving = !still && pet.wait <= 0; walkT = moving ? t : walkT;
+      face.classList.toggle("hop", moving && !frameSrc(t, moving)); face.classList.toggle("breathe", !moving && mood !== "angry");
       if (mood === "angry" && !face.classList.contains("shake")) face.classList.add("shake");
       if (mood !== "angry" && face.classList.contains("shake") && !face.dataset.keep) face.classList.remove("shake");
     }
     pet.x = Math.max(0, Math.min(W, pet.x));
     box.style.transform = "translateX(" + pet.x + "px)";
-    const img = $("petimg"); if (img) img.style.transform = pet.dir < 0 ? "scaleX(-1)" : "";
+    const img = $("petimg"); if (img) { img.style.transform = pet.dir < 0 ? "scaleX(-1)" : "";
+      const src = frameSrc(t, !game && walkT === t) || picOf(s.who, mood, wearNow()); if (img.getAttribute("src") !== src) img.setAttribute("src", src); }
     const z = $("zzz"); if (z) z.style.display = moodOf() === "sleepy" && !game ? "" : "none";
     const b = $("bubble"); if (b) b.style.left = (pet.x + 60) + "px";
   }
@@ -289,7 +311,7 @@
         const it = { x: 10 + Math.random() * (W - 50), y: -30, v: 0.12 + Math.random() * 0.08, el: e }; st.appendChild(e); g.items.push(it); }
       const dx = pet.target - pet.x, sp = 0.32 * dt; if (Math.abs(dx) > sp) { pet.x += Math.sign(dx) * sp; pet.dir = Math.sign(dx); } else pet.x = pet.target;
       for (const it of g.items) { it.y += it.v * dt; it.el.style.left = it.x + "px"; it.el.style.top = it.y + "px";
-        if (it.y > H - 130 && it.y < H - 40 && it.x > pet.x - 10 && it.x < pet.x + 100) { it.done = true; g.score++; SFX.catch(); fx("✨", it.x, 100); }
+        if (it.y > H - 130 && it.y < H - 40 && it.x > pet.x - 10 && it.x < pet.x + 100) { it.done = true; g.score++; SFX.catch(); playAnim(["eat-1"], 400, 400); fx("✨", it.x, 100); }
         else if (it.y > H) { it.done = true; g.miss++; } }
       g.items = g.items.filter(it => { if (it.done) it.el.remove(); return !it.done; });
     } else {
@@ -311,14 +333,14 @@
     const best = s.best[g.kind] || 0; if (g.score > best) s.best[g.kind] = g.score;
     let msg = (g.kind === "catch" ? "接到 " : "踢了 ") + g.score + (g.kind === "catch" ? " 個" : " 下");
     if (g.score >= 5) { s.joy = clamp(joy() + 1); s.jAt = now(); msg += "，心情 +1";
-      if (g.kind === "catch" && food() <= 3.5) { s.food = clamp(food() + 1); s.fAt = now(); msg += "，飽足 +1"; } SFX.win(); bumpFace("spin"); fx("🎉"); }
+      if (g.kind === "catch" && food() <= 3.5) { s.food = clamp(food() + 1); s.fAt = now(); msg += "，飽足 +1"; } SFX.win(); playAnim(["sit", "jump-2", "sit", "jump-2", "sit"], 300, 1500); bumpFace("spin"); fx("🎉"); }
     else say("再玩一次嘛");
     add("game", { g: g.kind, n: g.score }); toast(msg); save(); refresh(); sync();
   }
   document.addEventListener("pointerdown", e => { if (!game || game.kind !== "ball") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
     const r = st.getBoundingClientRect(), b = game.ball, cx = r.left + b.x + 22, cy = r.bottom - b.y - 22;
     if (Math.hypot(e.clientX - cx, e.clientY - cy) > 70) return; e.preventDefault();
-    b.vy = 0.55 + Math.random() * 0.15; b.vx = (Math.random() - 0.5) * 0.5; game.score++; SFX.kick(); });
+    b.vy = 0.55 + Math.random() * 0.15; b.vx = (Math.random() - 0.5) * 0.5; game.score++; SFX.kick(); playAnim(["sit", "jump-2"], 200, 600); });
   document.addEventListener("pointerdown", e => { if (!game || game.kind !== "catch") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
     const r = st.getBoundingClientRect(); pet.target = Math.max(0, Math.min(stageW() - 120, e.clientX - r.left - 60)); });
 
@@ -377,7 +399,7 @@
   function refresh() {
     if (!s.who || !PAIR) return;
     const mood = moodOf(), wear = wearNow(), mad = angry(), pw = OTHER[s.who], p = s.partner;
-    const img = $("petimg"); if (img) { const src = picOf(s.who, mood, wear); if (img.getAttribute("src") !== src) img.setAttribute("src", src); img.alt = NAME[s.who] + "，" + WORD[mood]; }
+    const img = $("petimg"); if (img) { const src = frameSrc(performance.now(), false) || picOf(s.who, mood, wear); if (img.getAttribute("src") !== src) img.setAttribute("src", src); img.alt = NAME[s.who] + "，" + WORD[mood]; }
     const set = (id, h) => { const e = $(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
     set("moodtag", WORD[mood] + "・" + LINE[mood]);
     set("wxtag", s.wx ? Math.round(s.wx.t) + "° " + SKY(s.wx.code) : "");
@@ -403,7 +425,8 @@
   ["pointerup", "pointercancel", "pointermove"].forEach(ev => document.addEventListener(ev, () => clearTimeout(press)));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); sync(); weather(); } else if (game) endGame(true); });
   // 先把自己這隻的圖都載好，換表情時才不會閃
-  const preload = () => { if (s.who) ["happy","ok","sleepy","starving","glare","angry","bite","cold","rain","sun"].forEach(m => { const i = new Image(); i.src = PIC + s.who + "-" + m + ".png"; }); };
+  const preload = () => { if (s.who) { ["happy","ok","sleepy","starving","glare","angry","bite","cold","rain","sun"].forEach(m => { const i = new Image(); i.src = PIC + s.who + "-" + m + ".png"; });
+    if (s.who === "rabbit") ["blink","catch","eat-1","eat-2","jump-2","petted-1","poked","sit","sleep-1","sleep-2","walk-1","walk-2","walk-3","walk-4","wave-1","wave-2","wave-3"].forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); } };
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);

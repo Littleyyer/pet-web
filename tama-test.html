@@ -131,6 +131,7 @@
   .mis .ok { color:#7bd88f; }
   .ev { border-color:var(--accent); }
   .ev .row { margin:10px 0 0; }
+  .shop { grid-template-columns:repeat(2,1fr); }
   .shop button { font-size:13px; line-height:1.35; padding:10px 4px; }
   .shop button small { display:block; color:var(--dim); font-weight:400; font-size:11px; }
   .grave-list div { font-size:14px; padding:5px 0; border-top:1px solid var(--line); } .grave-list div:first-child { border-top:none; }
@@ -193,9 +194,12 @@
   const clamp = v => Math.max(0, Math.min(4, v));
   const R = () => s.who === "rabbit";
   // 舊版兔子第一次打開新版：把現在的飽足、心情接過來，當成已經長大（第 3 天）
-  if (R() && !s.born) { s.food = clamp(s.food - (now() - (s.fAt || now())) / FOOD_H); s.joy = clamp(s.joy - (now() - (s.jAt || now())) / JOY_H); s.born = now() - 3 * DAYMS; s.simAt = now(); }
+  if (R() && !s.born) { s.food = clamp(s.food - (now() - (s.fAt || now())) / FOOD_H); s.joy = clamp(s.joy - (now() - (s.jAt || now())) / JOY_H); s.born = now() - 3 * DAYMS; s.simAt = now(); s.miles = [3]; }
   if (!Array.isArray(s.owned)) s.owned = s.decos.filter(d => DECOS[d]);
   if (!Array.isArray(s.poopQ)) s.poopQ = []; if (!Array.isArray(s.graves)) s.graves = []; if (!Array.isArray(s.miles)) s.miles = []; if (!s.inv) s.inv = { ...blank.inv }; if (!s.paid) s.paid = {};
+  // 測試用：?warp=小時 假裝過了這麼久（她平常的連結不會有）
+  const WARP = +(new URLSearchParams(location.search).get("warp") || 0);
+  if (WARP > 0 && WARP <= 200 && s.who === "rabbit" && s.simAt) { s.simAt -= WARP * HR; s.poopQ = s.poopQ.map(t => t - WARP * HR); }
   const nightAt = t => { const h = TESTH ? +TESTH[1] : new Date(t).getHours(); return h >= 23 || h < 7; };
   // 從上次算到現在，每段最多 10 分鐘，關掉網頁的時間也照算
   function sim() {

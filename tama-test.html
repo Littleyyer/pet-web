@@ -177,7 +177,8 @@
   const MISSIONS = { feed: [3, "餵飯 3 次"], pet: [3, "摸摸 3 次"], clean: [1, "清 1 次便便"], bath: [1, "洗 1 次澡"], game: [1, "玩 1 場遊戲"], heart_out: [1, "送 1 顆愛心"] };
   const CAUSE = { food: "餓壞了", dirty: "太髒了", sick: "生病沒醫" };
   const MILESTONE = { 7: 20, 30: 50, 100: 100 };
-  const art = (n, px, fb) => '<img src="img/' + n + '.png" data-fb="' + (fb || ITEMFB[n] || "") + '" alt="" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain;vertical-align:middle">';
+  const noArt = new Set(); // 已知還沒畫的物品圖，直接用表情符號
+  const art = (n, px, fb) => noArt.has(n) ? (fb || ITEMFB[n] || "") : '<img src="img/' + n + '.png" data-fb="' + (fb || ITEMFB[n] || "") + '" alt="" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain;vertical-align:middle">';
 
   // 配對碼放在網址 # 後面，第一次打開時記下來；檔案本身沒有配對碼
   const hash = decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
@@ -644,9 +645,9 @@
         '<div class="small">' + (parts.join("、") || "沒有互動") + '</div></div>'; }).join(""); }
 
   // 電子雞的畫面：數值、便便、任務、商店、事件、死掉和出遠門
-  let ascending = false;
+  let ascending = false, shown = {};
   function tamaView(mood) {
-    const set = (id, h) => { const e = $(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
+    const set = (id, h) => { const e = $(id); if (e && (shown[id] !== h || !e.dataset.t)) { shown[id] = h; e.dataset.t = 1; e.innerHTML = h; } };
     set("cleanbar", dots(Math.ceil(s.clean))); set("healthbar", dots(Math.ceil(s.health)));
     set("poops", s.alive && !away() ? [18, 62, 40].slice(0, s.poop).map((x, i) => '<div class="poop" data-poop="' + i + '" role="button" aria-label="便便" style="left:' + x + '%">' + art("poop", 34) + '</div>').join("") : "");
     const dead = !s.alive, gone = away();
@@ -697,7 +698,7 @@
     set("topinfo", s.offline ? "連線中斷，稍後再試" : "");
     set("soundbtn", s.sound ? "🔊" : "🔇");
     set("foodbar", dots(Math.ceil(food()))); set("joybar", dots(Math.ceil(joy())));
-    set("bites", R() ? (s.alive ? "第 " + (ageDays() + 1) + " 天" + (baby() ? "（寶寶）" : "") + "　" : "") + art("coin", 14) + " " + (s.coins || 0) + "　被咬 " + (s.bites || 0) + " 次" : "被咬 " + (s.bites || 0) + " 次");
+    set("bites", R() ? (s.alive ? "第 " + (ageDays() + 1) + " 天" + (baby() ? "（寶寶）" : "") + "　" : "") + "🪙 " + (s.coins || 0) + "　被咬 " + (s.bites || 0) + " 次" : "被咬 " + (s.bites || 0) + " 次");
     if (R()) tamaView(mood);
     const fb = $("feedbtn"); if (fb) fb.textContent = mad ? "給零食" : "餵飯"; const pb = $("petbtn"); if (pb) pb.disabled = mad;
     set("partner", p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +
@@ -716,7 +717,7 @@
     else if (d.room) act.room(d.room); else if (d.deco) act.deco(d.deco); else if (d.wear) act.wear(d.wear); else if (d.game) act.game(d.game); else if (d.item) act.item(d.item); });
   // 還沒畫的圖：物品換成表情符號，兔子的圖換成代替的那張
   document.addEventListener("error", e => { const el = e.target; if (!el || el.tagName !== "IMG") return;
-    if (el.dataset && el.dataset.fb) { const sp = document.createElement("span"); sp.textContent = el.dataset.fb; sp.style.fontSize = Math.round((parseInt(el.style.width) || 24) * 0.8) + "px"; sp.style.lineHeight = "1"; el.replaceWith(sp); return; }
+    if (el.dataset && el.dataset.fb) { const m = /img\/([\w-]+)\.png$/.exec(el.getAttribute("src") || ""); if (m) noArt.add(m[1]); el.replaceWith(document.createTextNode(el.dataset.fb)); return; }
     const m = /rabbit-([\w-]+)\.png$/.exec(el.getAttribute("src") || ""); if (m && RFALL[m[1]] && !missing.has(m[1])) { missing.add(m[1]); el.setAttribute("src", FR + rf(m[1]) + ".png"); } }, true);
   let press = 0; document.addEventListener("pointerdown", e => { const ph = e.target.closest("[data-photo]"); if (!ph) return; press = setTimeout(() => { if (confirm("刪掉這張照片？")) act.delphoto(Number(ph.dataset.photo)); }, 700); });
   ["pointerup", "pointercancel", "pointermove"].forEach(ev => document.addEventListener(ev, () => clearTimeout(press)));

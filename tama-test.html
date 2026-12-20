@@ -134,7 +134,7 @@
   .shop { grid-template-columns:repeat(2,1fr); }
   .shop button { font-size:13px; line-height:1.35; padding:10px 4px; }
   .shop button small { display:block; color:var(--dim); font-weight:400; font-size:11px; }
-  .grave-list div { font-size:14px; padding:5px 0; border-top:1px solid var(--line); } .grave-list div:first-child { border-top:none; }
+  .grave-list > div { font-size:14px; padding:5px 0; border-top:1px solid var(--line); } .grave-list > div:first-child { border-top:none; }
   .nmbtn { background:none; border:none; padding:0 0 0 4px; flex:none; font-size:15px; color:var(--dim); }
 </style>
 </head>
@@ -699,7 +699,6 @@
     set("soundbtn", s.sound ? "🔊" : "🔇");
     set("foodbar", dots(Math.ceil(food()))); set("joybar", dots(Math.ceil(joy())));
     set("bites", R() ? (s.alive ? "第 " + (ageDays() + 1) + " 天" + (baby() ? "（寶寶）" : "") + "　" : "") + "🪙 " + (s.coins || 0) + "　被咬 " + (s.bites || 0) + " 次" : "被咬 " + (s.bites || 0) + " 次");
-    if (R()) tamaView(mood);
     const fb = $("feedbtn"); if (fb) fb.textContent = mad ? "給零食" : "餵飯"; const pb = $("petbtn"); if (pb) pb.disabled = mad;
     set("partner", p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +
         '飽足 ' + esc(p.food ?? "?") + '/4，心情 ' + esc(p.joy ?? "?") + '/4，' + ago(s.partnerAt) + '更新</div>' +
@@ -708,6 +707,7 @@
     set("wx", s.wx ? Math.round(s.wx.t) + "°，" + SKY(s.wx.code) + "，" + Math.round(s.wx.lo) + "°–" + Math.round(s.wx.hi) + "°，降雨 " + Math.round(s.wx.pop) + "%<br>" + tipOf(s.wx) + (s.wx.guess ? "<br>沒有拿到位置，先用台北的天氣" : "")
       : s.wxErr ? "天氣暫時抓不到，等一下再試" : "抓天氣中…");
     set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "act_in" ? NAME[OTHER[s.who]] + "叫你" + esc(ACTS[e.n] ? ACTS[e.n].word : "") : e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (GAMEWORD[e.g] || GAMEWORD.catch)[0] + esc(e.n) + (GAMEWORD[e.g] || GAMEWORD.catch)[1] : LOG[e.k] || "") + '</div>').join(""));
+    if (R()) tamaView(mood);
     set("bestcatch", String(s.best.catch || 0)); set("bestball", String(s.best.ball || 0)); set("bestmemory", s.best.memory ? s.best.memory + " 秒" : "還沒有"); set("bestmole", String(s.best.mole || 0));
   }
 

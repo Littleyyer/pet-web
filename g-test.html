@@ -101,17 +101,17 @@
   .hole.up .pop img { transform:translate(-50%,0); }
   .mem.c5 { grid-template-columns:repeat(5,1fr); gap:6px; } .mem.c6 { grid-template-columns:repeat(6,1fr); gap:5px; }
   .lvrow { display:flex; gap:6px; margin-top:10px; } .lvrow button { padding:10px 0; font-size:14px; }
-  .cups { position:relative; height:150px; margin:14px 0; }
+  .cups { position:relative; height:150px; margin:40px 0 14px; }
   .cup { position:absolute; bottom:0; width:30%; height:100px; transition:left .3s ease-in-out, transform .25s; z-index:2; touch-action:manipulation; }
   .cup::before { content:""; position:absolute; inset:0; background:linear-gradient(#b07a4a,#8a5a33); border-radius:40% 40% 10px 10px / 55% 55% 10px 10px; border:2px solid #5e3c20; }
   .cup::after { content:"?"; position:absolute; left:0; right:0; top:34px; text-align:center; font-size:28px; font-weight:700; color:#f4e2c8; }
-  .cup.up { transform:translateY(-62px); }
+  .cup.up { transform:translateY(-78px); }
   .carrot { position:absolute; bottom:6px; width:30%; height:60px; display:flex; justify-content:center; align-items:flex-end; z-index:1; transition:left .3s ease-in-out; }
   .carrot img { width:54px; height:54px; object-fit:contain; }
   .pads { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
-  .pad { height:110px; border-radius:20px; display:flex; align-items:center; justify-content:center; border:2px solid var(--line); opacity:.55; transition:opacity .12s, transform .12s; touch-action:manipulation; }
+  .pad { height:110px; border-radius:20px; display:flex; align-items:center; justify-content:center; border:2px solid var(--line); opacity:.35; filter:saturate(.6); transition:opacity .12s, transform .12s, filter .12s; touch-action:manipulation; }
   .pad img { width:64px; height:64px; object-fit:contain; pointer-events:none; }
-  .pad.lit { opacity:1; transform:scale(1.05); border-color:#fff; }
+  .pad.lit { opacity:1; filter:saturate(1.2) brightness(1.25); transform:scale(1.06); border-color:#fff; box-shadow:0 0 18px rgba(255,255,255,.6); }
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .grid button { padding:12px 0; font-size:14px; font-weight:500; }
   .album { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -641,7 +641,7 @@
     if (!game) return; const g = game;
     if (g.kind === "cups") { const el = e.target.closest("[data-cup]"); if (!el) return; e.preventDefault(); cupPick(Number(el.dataset.cup)); return; }
     if (g.kind === "simon") { const el = e.target.closest("[data-pad]"); if (!el) return; e.preventDefault(); simonPress(Number(el.dataset.pad)); return; }
-    if (g.kind === "jump") { const st = $("stage"); if (!st || !st.contains(e.target)) return; e.preventDefault(); if (g.y <= 0.5) { g.vy = 0.82; SFX.kick(); } return; }
+    if (g.kind === "jump") { const st = $("stage"); if (!st || !st.contains(e.target)) return; e.preventDefault(); if (g.y <= 0.5) { g.vy = 0.7; SFX.kick(); } return; }
     if (g.kind === "mole") { const el = e.target.closest("[data-hole]"); if (!el) return; e.preventDefault();
       const h = g.holes[Number(el.dataset.hole)]; if (!h || h.up <= 0 || h.hit) return; h.hit = true; h.up = Math.min(h.up, 260);
       const pts = h.kind === "vip" ? 2 : 1; g.score += pts; el.querySelector("img").src = FR + MOLE.hit + ".png"; SFX.kick(); if (pts > 1) { SFX.catch(); fx("✨"); }

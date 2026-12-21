@@ -112,11 +112,12 @@
   .toast.on { opacity:1; }
   /* 耶誕節：下雪、耶誕房間、禮物 */
   .room-xmas { background:url(img/bg-xmas.jpg) center bottom/cover no-repeat, linear-gradient(#0e1a33 0%, #23365c 58%, #eef3f8 58%, #d3dde8 100%); }
-  .snow { position:absolute; inset:0; pointer-events:none; z-index:3; opacity:.85;
-    background-image:radial-gradient(3px 3px at 10% 10%,#fff,transparent),radial-gradient(2px 2px at 30% 40%,#fff,transparent),radial-gradient(3px 3px at 55% 20%,#fff,transparent),radial-gradient(2px 2px at 75% 60%,#fff,transparent),radial-gradient(3px 3px at 90% 30%,#fff,transparent),radial-gradient(2px 2px at 45% 75%,#fff,transparent),radial-gradient(2px 2px at 20% 85%,#fff,transparent);
-    background-size:100% 100%; animation:snow 9s linear infinite; }
-  .snow.two { opacity:.6; animation-duration:14s; background-position:20px 0; transform:scale(1.3); }
-  @keyframes snow { 0% { background-position:0 -270px; } 100% { background-position:30px 270px; } }
+  .snow { position:absolute; inset:0; pointer-events:none; z-index:3;
+    background-image:radial-gradient(circle at 20px 30px,#fff 0 2.5px,transparent 3.5px),radial-gradient(circle at 85px 95px,rgba(255,255,255,.9) 0 2px,transparent 3px),radial-gradient(circle at 50px 140px,#fff 0 1.5px,transparent 2.5px);
+    background-size:120px 160px; animation:snow 8s linear infinite; }
+  .snow.two { opacity:.7; background-size:190px 230px; animation:snow2 13s linear infinite; }
+  @keyframes snow { 0% { background-position:0 0; } 100% { background-position:40px 160px; } }
+  @keyframes snow2 { 0% { background-position:0 0; } 100% { background-position:-60px 230px; } }
   .gift { position:absolute; right:14%; bottom:14px; width:52px; height:52px; display:flex; align-items:flex-end; justify-content:center; font-size:42px; z-index:3; animation:hop 1.2s ease-in-out infinite; touch-action:manipulation; }
   .gift img { width:52px; height:52px; object-fit:contain; pointer-events:none; }
   /* 電子雞 */

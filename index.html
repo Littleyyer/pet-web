@@ -216,6 +216,8 @@
   // 測試用：?warp=小時 假裝過了這麼久（她平常的連結不會有）
   const WARP = +(new URLSearchParams(location.search).get("warp") || 0);
   if (WARP > 0 && WARP <= 200 && s.who === "rabbit" && s.simAt) { s.simAt -= WARP * HR; s.poopQ = s.poopQ.map(t => t - WARP * HR); if ((s.awayUntil || 0) < now()) s.awayUntil = Math.max(0, (s.awayUntil || 0) - WARP * HR); }
+  // 測試用：?adult 讓測試的寶寶兔直接長大（她平常的連結不會有）
+  if (/[?&]adult/.test(location.search) && s.who === "rabbit" && s.born && now() - s.born < 3 * DAYMS) s.born = now() - 4 * DAYMS;
   const nightAt = t => { const h = TESTH ? +TESTH[1] : new Date(t).getHours(); return h >= 23 || h < 7; };
   // 從上次算到現在，每段最多 10 分鐘，關掉網頁的時間也照算
   function sim() {
@@ -312,8 +314,8 @@
       }
       if (R() && j.care) adopt(j.care); else if (R() && j.partner) gifts(j.partner);
       if (j.hearts > 0) { s.joy = clamp(joy() + j.hearts); s.jAt = now(); add("heart_in", { n: j.hearts }); SFX.heart(); playAnim(["petted-1", "wave-2", "wave-3", "wave-2"], 300, 2400); for (let i = 0; i < Math.min(5, j.hearts); i++) setTimeout(() => fx("💗"), i * 250); toast("收到 " + j.hearts + " 顆愛心"); }
-      s.offline = false;
-    } catch (e) { s.offline = true; }
+      s.offline = false; s.failN = 0;
+    } catch (e) { s.failN = (s.failN || 0) + 1; s.offline = s.failN >= 2; }
     syncing = false; save(); refresh();
   }
 
@@ -661,7 +663,7 @@
       '<div class="card"><h2>記憶翻牌</h2><p class="small">12 張牌翻兩張一樣的配對，全部配完看花幾秒。翻完心情加一格。最快紀錄 <span id="bestmemory"></span>。</p><div class="row"><button data-game="memory">開始</button></div></div>' +
       '<div class="card"><h2>打地鼠兔</h2><p class="small">20 秒內兔子從洞裡探頭就點牠，看牙兔 2 分。打到 10 分以上，心情加一格。最高紀錄 <span id="bestmole"></span> 分。</p><div class="row"><button data-game="mole">開始</button></div></div></div></div>';
     html += '<div class="page' + (t === "room" ? " on" : "") + '">' + (t === "room" ? stageHTML() : "") +
-      '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries({ ...ROOMS, ...(XMAS() ? { xmas: "耶誕夜" } : {}) }).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
+      '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries({ ...ROOMS, ...(XMAS() && have.has("bg-xmas") || s.room === "xmas" ? { xmas: "耶誕夜" } : {}) }).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>擺設（點一下放上去或拿掉）</h2><div class="grid">' + Object.entries(DECOS).filter(([k]) => k !== "xmastree" || have.has("deco-xmastree")).map(([k, v]) => '<button data-deco="' + k + '"' + (s.decos.includes(k) ? ' class="sel"' : '') + '><img src="img/' + v[0] + '.png" alt="">' + v[1] + (R() && !s.owned.includes(k) && !(k === "xmastree" && XMAS()) ? ' ' + DECO_PRICE + '幣' : '') + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>衣服</h2><div class="grid">' + Object.entries(WEARS).map(([k, v]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") +
         (R() ? Object.entries(OUTFITS).filter(([k]) => have.has("rabbit-" + k) && (k !== "xmas" || XMAS() || s.ownedWear.includes(k))).map(([k, [w, price]]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + w + (s.ownedWear.includes(k) || (k === "xmas" && XMAS()) ? '' : ' ' + price + '幣') + '</button>').join("") : '') + '</div>' +
@@ -767,7 +769,7 @@
   const preload = () => { if (s.who) { ["happy","ok","sleepy","starving","glare","angry","bite","cold","rain","sun"].forEach(m => { const i = new Image(); i.src = PIC + s.who + "-" + m + ".png"; });
     if (s.who === "rabbit") ["blink","catch","eat-1","eat-2","jump-2","petted-1","poked","sit","sleep-1","sleep-2","walk-1","walk-2","walk-3","walk-4","wave-1","wave-2","wave-3", ...ACTS[10].frames, ...ACTS[11].frames].forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); }
     CARDS.forEach(c => { const i = new Image(); i.src = "img/" + c + ".png"; }); Object.values(MOLE).forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); };
-  ["deco-xmastree", "xmas-gift", ...Object.keys(OUTFITS).map(k => "rabbit-" + k)].forEach(n => { const i = new Image(); i.onload = () => { have.add(n); if (s.tab === "room") build(); else refresh(); }; i.src = "img/" + n + ".png"; });
+  ["deco-xmastree", "xmas-gift", "bg-xmas", ...Object.keys(OUTFITS).map(k => "rabbit-" + k)].forEach(n => { const i = new Image(); i.onload = () => { have.add(n); if (s.tab === "room") build(); else refresh(); }; i.src = "img/" + n + (n.startsWith("bg-") ? ".jpg" : ".png"); });
   Object.keys(RFALL).forEach(n => { const i = new Image(); i.onerror = () => missing.add(n); i.src = FR + n + ".png"; });
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);

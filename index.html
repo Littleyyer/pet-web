@@ -158,7 +158,7 @@
   const GAMEWORD = { catch: ["接食物，接到 ", ""], ball: ["玩球，踢了 ", ""], memory: ["翻牌，花了 ", " 秒"], mole: ["打地鼠兔，打到 ", " 分"] };
   const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: ["dentist-3", "dentist-4", "dentist-2", "dentist-1"] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: ["boba-1", "boba-4", "boba-2", "boba-3"] } };
   const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人", sick: "生病", critical: "奄奄一息", dirty: "髒髒", away: "出遠門", dead: "天使" };
-  const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口", sick: "生病了，要吃藥", critical: "快不行了，快餵飯、清乾淨、吃藥", dirty: "身上髒髒的，幫我洗澡", away: "出遠門中，數值暫停", dead: "去當天使了" };
+  const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口", sick: "生病了，要吃藥", critical: "快不行了，快餵飯、清乾淨、吃藥", dirty: "身上髒髒的，幫我洗澡", away: "去旅行囉", dead: "去當天使了" };
   const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照", sick: "生病了", medicine: "吃了藥", die: "去當天使了", clean: "清了便便", bath: "洗了澡", aid_in: "收到企鵝的急救包", treat_in: "收到企鵝送的零食", away: "出遠門", home: "回家了", grow: "長大了", walk: "出門散步", found: "撿到紅蘿蔔幣", buy: "買了東西", mission: "完成今日任務", milestone: "滿月了" };
   const SNACK = { rabbit: ["🥕", "🍓", "🥬"], penguin: ["🐟", "🦐", "🍣"] };
   const ROOMS = { night: "星空", grass: "草地", bed: "臥室", beach: "海邊", snow: "雪地" };
@@ -195,12 +195,12 @@
   const clamp = v => Math.max(0, Math.min(4, v));
   const R = () => s.who === "rabbit";
   // 舊版兔子第一次打開新版：把現在的飽足、心情接過來，當成已經長大（第 3 天）
-  if (R() && !s.born) { s.food = clamp(s.food - (now() - (s.fAt || now())) / FOOD_H); s.joy = clamp(s.joy - (now() - (s.jAt || now())) / JOY_H); s.born = now() - 3 * DAYMS; s.simAt = now(); s.miles = [3]; }
+  if (R() && !s.born) { s.food = clamp(s.food - (now() - (s.fAt || now())) / FOOD_H); s.joy = clamp(s.joy - (now() - (s.jAt || now())) / JOY_H); const first = Object.keys(s.days || {}).sort()[0]; s.born = Math.min(first ? new Date(first + "T12:00:00").getTime() || now() : now(), now() - 3 * DAYMS); s.simAt = now(); s.miles = [3]; }
   if (!Array.isArray(s.owned)) s.owned = s.decos.filter(d => DECOS[d]);
   if (!Array.isArray(s.poopQ)) s.poopQ = []; if (!Array.isArray(s.graves)) s.graves = []; if (!Array.isArray(s.miles)) s.miles = []; if (!s.inv) s.inv = { ...blank.inv }; if (!s.paid) s.paid = {};
   // 測試用：?warp=小時 假裝過了這麼久（她平常的連結不會有）
   const WARP = +(new URLSearchParams(location.search).get("warp") || 0);
-  if (WARP > 0 && WARP <= 200 && s.who === "rabbit" && s.simAt) { s.simAt -= WARP * HR; s.poopQ = s.poopQ.map(t => t - WARP * HR); }
+  if (WARP > 0 && WARP <= 200 && s.who === "rabbit" && s.simAt) { s.simAt -= WARP * HR; s.poopQ = s.poopQ.map(t => t - WARP * HR); if ((s.awayUntil || 0) < now()) s.awayUntil = Math.max(0, (s.awayUntil || 0) - WARP * HR); }
   const nightAt = t => { const h = TESTH ? +TESTH[1] : new Date(t).getHours(); return h >= 23 || h < 7; };
   // 從上次算到現在，每段最多 10 分鐘，關掉網頁的時間也照算
   function sim() {

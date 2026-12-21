@@ -99,6 +99,19 @@
   .pop { position:absolute; left:0; right:0; top:0; bottom:18px; overflow:hidden; z-index:1; pointer-events:none; }
   .pop img { position:absolute; left:50%; bottom:-46px; width:112px; transform:translate(-50%,100%); transition:transform .12s; }
   .hole.up .pop img { transform:translate(-50%,0); }
+  .mem.c5 { grid-template-columns:repeat(5,1fr); gap:6px; } .mem.c6 { grid-template-columns:repeat(6,1fr); gap:5px; }
+  .lvrow { display:flex; gap:6px; margin-top:10px; } .lvrow button { padding:10px 0; font-size:14px; }
+  .cups { position:relative; height:150px; margin:40px 0 14px; }
+  .cup { position:absolute; bottom:0; width:30%; height:100px; transition:left .3s ease-in-out, transform .25s; z-index:2; touch-action:manipulation; }
+  .cup::before { content:""; position:absolute; inset:0; background:linear-gradient(#b07a4a,#8a5a33); border-radius:40% 40% 10px 10px / 55% 55% 10px 10px; border:2px solid #5e3c20; }
+  .cup::after { content:"?"; position:absolute; left:0; right:0; top:34px; text-align:center; font-size:28px; font-weight:700; color:#f4e2c8; }
+  .cup.up { transform:translateY(-78px); }
+  .carrot { position:absolute; bottom:6px; width:30%; height:60px; display:flex; justify-content:center; align-items:flex-end; z-index:1; transition:left .3s ease-in-out; }
+  .carrot img { width:54px; height:54px; object-fit:contain; }
+  .pads { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .pad { height:110px; border-radius:20px; display:flex; align-items:center; justify-content:center; border:2px solid var(--line); opacity:.35; filter:saturate(.6); transition:opacity .12s, transform .12s, filter .12s; touch-action:manipulation; }
+  .pad img { width:64px; height:64px; object-fit:contain; pointer-events:none; }
+  .pad.lit { opacity:1; filter:saturate(1.2) brightness(1.25); transform:scale(1.06); border-color:#fff; box-shadow:0 0 18px rgba(255,255,255,.6); }
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .grid button { padding:12px 0; font-size:14px; font-weight:500; }
   .album { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -162,10 +175,13 @@
   const POKE = 6;
   // 企鵝的 widget 叫兔子做的特別動作：10 看牙、11 喝飲料。frames 是動作圖（img/rabbit-xxx.png），還沒有圖時先揮手
   // 翻牌用的圖（之後補畫的牌面可以加在這裡）；打地鼠兔的兔子圖
-  const CARDS = ["deco-flower", "deco-house", "deco-plant", "deco-snowman", "deco-sofa", "deco-tree", "food-carrot", "food-lettuce", "food-strawberry", "ball"];
+  const CARDS = ["deco-flower", "deco-house", "deco-plant", "deco-snowman", "deco-sofa", "deco-tree", "food-carrot", "food-lettuce", "food-strawberry", "ball", "deco-xmastree", "xmas-gift", "coin", "soap", "medicine", "box", "aidkit", "poop"];
+  // 記憶翻牌 5 關：幾對牌、一排幾張、開始先偷看幾毫秒、時間限制（0 = 不限）
+  const MEMLV = [null, { pairs: 6, cols: 4, peek: 3000, limit: 0 }, { pairs: 8, cols: 4, peek: 1500, limit: 0 }, { pairs: 10, cols: 5, peek: 0, limit: 0 }, { pairs: 12, cols: 6, peek: 0, limit: 100000 }, { pairs: 15, cols: 6, peek: 0, limit: 120000 }];
+  const PADS = [["food-carrot", "#f5a25c", 523], ["food-strawberry", "#ef6f86", 659], ["food-lettuce", "#7bd88f", 784], ["ball", "#7fb8ff", 988]];
   const MOLE = { up: "happy", vip: "dentist-3", hit: "poked" };
   const SLOWMOLE = new URLSearchParams(location.search).has("slowmole"); // 測試用：兔子探頭久一點
-  const GAMEWORD = { catch: ["接食物，接到 ", ""], ball: ["玩球，踢了 ", ""], memory: ["翻牌，花了 ", " 秒"], mole: ["打地鼠兔，打到 ", " 分"] };
+  const GAMEWORD = { catch: ["接食物，接到 ", ""], ball: ["玩球，踢了 ", ""], memory: ["翻牌，花了 ", " 秒"], mole: ["打地鼠兔，打到 ", " 分"], jump: ["兔子跳跳，跳過 ", " 個"], cups: ["猜紅蘿蔔，猜對 ", " 輪"], simon: ["照著做，記住 ", " 個"] };
   const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: ["dentist-3", "dentist-4", "dentist-2", "dentist-1"] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: ["boba-1", "boba-4", "boba-2", "boba-3"] } };
   const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人", sick: "生病", critical: "奄奄一息", dirty: "髒髒", away: "出遠門", dead: "天使" };
   const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口", sick: "生病了，要吃藥", critical: "快不行了，快餵飯、清乾淨、吃藥", dirty: "身上髒髒的，幫我洗澡", away: "去旅行囉", dead: "去當天使了" };
@@ -204,7 +220,7 @@
     room: "night", decos: ["plant", "moon"], wearMode: "auto", sound: true, album: [], days: {}, tab: "pet", best: { catch: 0, ball: 0 },
     clean: 4, health: 4, poop: 0, poopQ: [], sick: false, alive: true, born: 0, name: "", coins: 30, inv: { lettuce: 1, strawberry: 1, medicine: 1, soap: 3 }, owned: null, simAt: 0, awayUntil: 0, awayAt: 0, graves: [], seenAids: null, seenTreats: null, event: null, nextEvent: 0, paid: {}, cause: "", diedAt: 0, deathSeen: true, miles: [], rev: 0, giftAid: 0, giftTreat: 0, ownedWear: [], xmasGift: {} };
   let s; try { s = { ...blank, ...JSON.parse(localStorage.getItem("pet.state") || "{}") }; } catch { s = { ...blank }; }
-  if (!Array.isArray(s.log)) s.log = []; if (!Array.isArray(s.album)) s.album = []; if (!s.days || typeof s.days !== "object") s.days = {}; if (!s.best) s.best = { catch: 0, ball: 0 }; if (s.best.memory == null) s.best.memory = 0; if (s.best.mole == null) s.best.mole = 0;
+  if (!Array.isArray(s.log)) s.log = []; if (!Array.isArray(s.album)) s.album = []; if (!s.days || typeof s.days !== "object") s.days = {}; if (!s.best) s.best = { catch: 0, ball: 0 }; if (s.best.memory == null) s.best.memory = 0; if (s.best.mole == null) s.best.mole = 0; for (const k of ["jump", "cups", "simon"]) if (s.best[k] == null) s.best[k] = 0; if (!s.best.memLv || typeof s.best.memLv !== "object") s.best.memLv = s.best.memory ? { 1: s.best.memory } : {}; if (!s.memMax) s.memMax = 1;
   const save = () => { try { localStorage.setItem("pet.state", JSON.stringify(s)); } catch {} };
   const now = () => Date.now();
   const clamp = v => Math.max(0, Math.min(4, v));
@@ -388,6 +404,7 @@
     if (shot) { if (t < shot.until) return FR + shot.frames[Math.floor((t - shot.start) / shot.ms) % shot.frames.length] + ".png"; shot = null; }
     const mood = moodOf();
     if (NEWMOOD[mood]) return null;
+    if (game && game.kind === "jump") return game.y > 2 ? FR + "jump-2.png" : FR + "walk-" + (1 + Math.floor(t / 110) % 4) + ".png";
     if (game && (game.kind === "catch" || game.kind === "ball")) return game.kind === "catch" ? FR + "catch.png" : FR + "walk-" + (1 + Math.floor(t / 140) % 4) + ".png";
     if (mood === "sleepy") return FR + "sleep-" + (1 + Math.floor(t / 1200) % 2) + ".png";
     if (mood !== "happy" && mood !== "ok") return null;
@@ -475,7 +492,7 @@
       const st = $("stage"); if (st) { st.style.filter = "brightness(2)"; setTimeout(() => st.style.filter = "", 120); } toast("拍好了，放進相簿"); save(); refresh(); },
     delphoto(i) { s.album.splice(i, 1); save(); build(); },
     diary() { const t = ($("diarytext") || {}).value || ""; const d = s.days[dayKey()] = s.days[dayKey()] || {}; d.text = t.slice(0, 500); save(); toast("日記存好了"); build(); },
-    game(kind) { startGame(kind); },
+    game(kind, lv) { startGame(kind, lv); },
   };
 
   // ── 舞台上的寵物：自己走來走去，睡覺時打呼，生氣時發抖
@@ -500,7 +517,7 @@
       if (mood !== "angry" && face.classList.contains("shake") && !face.dataset.keep) face.classList.remove("shake");
     }
     pet.x = Math.max(0, Math.min(W, pet.x));
-    box.style.transform = "translateX(" + pet.x + "px)";
+    box.style.transform = "translateX(" + pet.x + "px)" + (game && game.kind === "jump" ? " translateY(" + (-game.y) + "px)" : "");
     const img = $("petimg"); if (img) { img.style.transform = pet.dir < 0 ? "scaleX(-1)" : "";
       const src = frameSrc(t, !game && walkT === t) || picOf(s.who, mood, wearNow()); if (img.getAttribute("src") !== src) img.setAttribute("src", src); }
     const z = $("zzz"); if (z) z.style.display = mood === "sleepy" && !game ? "" : "none";
@@ -511,27 +528,39 @@
   const say = t => { const b = $("bubble"); if (!b) return; b.textContent = t; b.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => b.style.opacity = 0, 2200); };
 
   // ── 小遊戲
-  function startGame(kind) {
+  function startGame(kind, lv) {
     if (!careOK()) return;
     if (angry()) { toast("還在生氣，先餵零食"); return; }
     if (moodOf() === "sleepy") { toast("牠在睡覺，明天早上再玩"); return; }
-    game = { kind, left: 20000, score: 0, miss: 0, items: [], spawn: 0, ball: null };
-    if (kind === "memory" || kind === "mole") { startBoard(kind); return; }
+    game = { kind, lv: lv || 1, left: 20000, score: 0, miss: 0, items: [], spawn: 0, ball: null };
+    if (kind === "memory" || kind === "mole" || kind === "cups" || kind === "simon") { startBoard(kind); return; }
     const st = $("stage"); const bar = document.createElement("div"); bar.className = "gamebar"; bar.id = "gamebar"; st.appendChild(bar);
     if (kind === "ball") { const b = document.createElement("div"); b.className = "ball"; b.id = "ball"; b.innerHTML = '<img src="img/ball.png" alt="" style="width:44px;height:44px">'; st.appendChild(b);
       game.ball = { x: stageW() / 2, y: 160, vx: 0.12, vy: 0 };
     }
-    $("gamebtns").style.display = "none"; $("gamehint").textContent = kind === "catch" ? "點房間左邊或右邊，讓寵物去接掉下來的食物" : "點球把它踢高，不要讓它掉到地上太久";
-    $("gamehint").style.display = ""; say(kind === "catch" ? "接接看！" : "來玩球！");
+    if (kind === "jump") { game.left = Infinity; game.y = 0; game.vy = 0; game.speed = 0.2; game.spawn = 900; game.t = 0; pet.x = 24; pet.dir = 1; }
+    $("gamebtns").style.display = "none"; $("gamehint").textContent = kind === "catch" ? "點房間左邊或右邊，讓寵物去接掉下來的食物" : kind === "jump" ? "點房間讓兔子跳，跳過便便，吃到紅蘿蔔加 3 分，撞到就結束" : "點球把它踢高，不要讓它掉到地上太久";
+    $("gamehint").style.display = ""; say(kind === "catch" ? "接接看！" : kind === "jump" ? "跳跳跳！" : "來玩球！");
   }
   // 記憶翻牌、打地鼠兔：在房間下面放一塊板子
   function startBoard(kind) {
     const g = game, st = $("stage"), bd = $("board"); if (!st || !bd) { game = null; return; }
     const bar = document.createElement("div"); bar.className = "gamebar"; bar.id = "gamebar"; st.appendChild(bar);
     if (kind === "memory") {
-      const pick = shuffle(CARDS.slice()).slice(0, 6); g.deck = shuffle(pick.concat(pick)); g.open = []; g.t0 = performance.now(); g.left = Infinity;
-      bd.innerHTML = '<div class="mem">' + g.deck.map((c, i) => '<div class="mc" data-mc="' + i + '"><img src="img/' + c + '.png" alt=""></div>').join("") + '</div>';
-      $("gamehint").textContent = "翻兩張一樣的圖，全部配完就結束，越快越好"; say("一起來翻牌！");
+      const L = MEMLV[g.lv] || MEMLV[1]; g.pairs = L.pairs;
+      const pick = shuffle(CARDS.slice()).slice(0, L.pairs); g.deck = shuffle(pick.concat(pick)); g.open = []; g.left = L.limit || Infinity; g.limit = L.limit;
+      bd.innerHTML = '<div class="mem' + (L.cols === 5 ? " c5" : L.cols === 6 ? " c6" : "") + '">' + g.deck.map((c, i) => '<div class="mc' + (L.peek ? " open" : "") + '" data-mc="' + i + '"><img src="img/' + c + '.png" alt=""></div>').join("") + '</div>';
+      g.t0 = performance.now() + L.peek;
+      if (L.peek) { g.lock = true; setTimeout(() => { if (game !== g) return; bd.querySelectorAll(".mc").forEach(e => e.classList.remove("open")); g.lock = false; }, L.peek); }
+      $("gamehint").textContent = "第 " + g.lv + " 關：" + L.pairs + " 對牌" + (L.peek ? "，開始先給你看 " + L.peek / 1000 + " 秒" : "") + (L.limit ? "，" + L.limit / 1000 + " 秒內要翻完" : "") + "。翻兩張一樣的圖，全部配完就過關"; say("第 " + g.lv + " 關，加油！");
+    } else if (kind === "cups") {
+      g.left = Infinity; g.round = 0;
+      bd.innerHTML = '<div class="cups" id="cups"><div class="carrot" id="carrot"><img src="img/food-carrot.png" alt=""></div>' + [0, 1, 2].map(i => '<div class="cup" role="button" aria-label="杯子" data-cup="' + i + '"></div>').join("") + '</div>';
+      $("gamehint").textContent = "紅蘿蔔藏在其中一個杯子下面，看清楚杯子怎麼換，最後點你猜的杯子"; say("看好紅蘿蔔喔！"); cupRound();
+    } else if (kind === "simon") {
+      g.left = Infinity; g.seq = []; g.at = 0; g.lock = true;
+      bd.innerHTML = '<div class="pads">' + PADS.map(([img, col], i) => '<div class="pad" role="button" aria-label="按鈕 ' + (i + 1) + '" data-pad="' + i + '" style="background:' + col + '"><img src="img/' + img + '.png" alt=""></div>').join("") + '</div>';
+      $("gamehint").textContent = "記住亮起來的順序，照著點一次，每一輪會多一個"; say("看清楚喔！"); setTimeout(simonNext, 700);
     } else {
       if (SLOWMOLE) g.left = 60000; g.holes = Array.from({ length: 9 }, () => ({ up: 0, kind: "", hit: false }));
       bd.innerHTML = '<div class="moles">' + g.holes.map((h, i) => '<div class="hole" role="button" aria-label="空洞" data-hole="' + i + '"><div class="pop"><img src="' + FR + MOLE.up + '.png" alt=""></div></div>').join("") + '</div>';
@@ -539,6 +568,63 @@
     }
     $("gamebtns").style.display = "none"; $("gamehint").style.display = "";
     setTimeout(() => bd.scrollIntoView({ block: "end", behavior: "smooth" }), 50);
+  }
+  // 猜紅蘿蔔：每一輪多換幾次、換得更快
+  const cupEl = i => document.querySelector('[data-cup="' + i + '"]');
+  const cupLeft = slot => (slot * 35) + "%";
+  function cupRound() {
+    const g = game; if (!g || g.kind !== "cups") return; g.phase = "show"; g.pos = [0, 1, 2]; g.prize = Math.floor(Math.random() * 3);
+    const swaps = 3 + g.round * 2, ms = Math.max(170, 420 - g.round * 35);
+    [0, 1, 2].forEach(i => { const e = cupEl(i); if (e) { e.style.transition = "none"; e.style.left = cupLeft(i); e.classList.add("up"); void e.offsetWidth; e.style.transition = ""; } });
+    const c = $("carrot"); if (c) { c.style.transition = "none"; c.style.left = cupLeft(g.prize); c.style.visibility = ""; }
+    const bar = $("gamebar"); if (bar) bar.textContent = "第 " + (g.round + 1) + " 輪　換 " + swaps + " 次";
+    setTimeout(() => { if (game !== g) return; [0, 1, 2].forEach(i => cupEl(i) && cupEl(i).classList.remove("up"));
+      setTimeout(() => { if (game !== g) return; const c2 = $("carrot"); if (c2) c2.style.visibility = "hidden"; let n = 0;
+        const step = () => { if (game !== g) return; if (n++ >= swaps) { g.phase = "pick"; say("在哪一個？"); return; }
+          const a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+          const ia = g.pos.indexOf(a), ib = g.pos.indexOf(b); g.pos[ia] = b; g.pos[ib] = a;
+          [ia, ib].forEach(i => { const e = cupEl(i); if (e) { e.style.transitionDuration = ms + "ms"; e.style.left = cupLeft(g.pos[i]); } }); SFX.kick();
+          setTimeout(step, ms + 40); };
+        step(); }, 350); }, 1300);
+  }
+  function cupPick(i) {
+    const g = game; if (!g || g.phase !== "pick") return; g.phase = "reveal";
+    const c = $("carrot"); if (c) { c.style.transition = "none"; c.style.left = cupLeft(g.pos[g.prize]); c.style.visibility = ""; }
+    const e = cupEl(i); if (e) e.classList.add("up");
+    if (i === g.prize) { g.round++; g.score = g.round; SFX.catch(); fx("✨"); playAnim(["sit", "jump-2", "sit"], 250, 750); say("答對了！"); setTimeout(cupRound, 1100); }
+    else { const p = cupEl(g.prize); if (p) p.classList.add("up"); SFX.miss(); say("在這邊啦"); setTimeout(() => endGame(false), 1300); }
+  }
+  // 照著做：亮燈順序一輪多一個，越後面越快
+  const padEl = i => document.querySelector('[data-pad="' + i + '"]');
+  const padLight = (i, ms) => { const e = padEl(i); if (!e) return; e.classList.add("lit"); tone([[PADS[i][2], ms / 1000 * 0.8]], "triangle", 0.1); setTimeout(() => e.classList.remove("lit"), ms * 0.8); };
+  function simonNext() {
+    const g = game; if (!g || g.kind !== "simon") return; g.seq.push(Math.floor(Math.random() * 4)); g.at = 0; g.lock = true;
+    const ms = Math.max(260, 560 - g.seq.length * 22), bar = $("gamebar"); if (bar) bar.textContent = "第 " + g.seq.length + " 個";
+    g.seq.forEach((p, k) => setTimeout(() => { if (game === g) padLight(p, ms); }, k * ms + 300));
+    setTimeout(() => { if (game === g) { g.lock = false; say("換你了"); } }, g.seq.length * ms + 350);
+  }
+  function simonPress(i) {
+    const g = game; if (!g || g.lock) return; padLight(i, 300);
+    if (i !== g.seq[g.at]) { g.lock = true; SFX.miss(); say("順序錯了"); setTimeout(() => endGame(false), 700); return; }
+    if (++g.at >= g.seq.length) { g.score = g.seq.length; g.lock = true; fx("✨"); setTimeout(simonNext, 800); }
+  }
+  // 兔子跳跳：點房間跳，便便擋路、紅蘿蔔加分，越跑越快
+  function jumpTick(dt, W, st) {
+    const g = game; g.t += dt; g.speed = Math.min(0.5, 0.2 + g.t / 100000);
+    if (g.y > 0 || g.vy > 0) { g.y += g.vy * dt; g.vy -= 0.0024 * dt; if (g.y <= 0) { g.y = 0; g.vy = 0; } }
+    pet.x = 24; pet.dir = 1;
+    g.spawn -= dt; if (g.spawn <= 0) { const carrot = Math.random() < 0.3; g.spawn = (carrot ? 500 : 0) + Math.max(650, 1500 - g.t / 40) + Math.random() * 700;
+      const e = document.createElement("div"); e.className = "drop"; e.innerHTML = carrot ? emo("🥕", 34) : art("poop", 38);
+      const it = { x: W + 20, h: carrot ? 70 + Math.random() * 50 : 0, carrot, el: e }; e.style.bottom = (18 + it.h) + "px"; st.appendChild(e); g.items.push(it); }
+    for (const it of g.items) { it.x -= g.speed * dt; it.el.style.left = it.x + "px";
+      const over = it.x < 24 + 92 && it.x + 36 > 24 + 30;
+      if (over && !it.done) { if (it.carrot) { if (g.y + 90 > it.h && g.y < it.h + 30) { it.done = true; g.score += 3; SFX.catch(); fx("✨", it.x, it.h + 40); } }
+        else if (g.y < 30) { it.dead = true; } }
+      if (!it.carrot && !it.passed && it.x + 36 < 24 + 30) { it.passed = true; g.score++; }
+      if (it.x < -50) it.done = true; }
+    if (g.items.some(it => it.dead)) { SFX.bite(); bumpFace("shake"); say("哎唷"); endGame(false); return; }
+    g.items = g.items.filter(it => { if (it.done) it.el.remove(); return !it.done; });
+    const bar = $("gamebar"); if (bar) bar.textContent = "分數 " + g.score;
   }
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const holeEl = i => document.querySelector('[data-hole="' + i + '"]');
@@ -553,6 +639,9 @@
   }
   document.addEventListener("pointerdown", e => {
     if (!game) return; const g = game;
+    if (g.kind === "cups") { const el = e.target.closest("[data-cup]"); if (!el) return; e.preventDefault(); cupPick(Number(el.dataset.cup)); return; }
+    if (g.kind === "simon") { const el = e.target.closest("[data-pad]"); if (!el) return; e.preventDefault(); simonPress(Number(el.dataset.pad)); return; }
+    if (g.kind === "jump") { const st = $("stage"); if (!st || !st.contains(e.target)) return; e.preventDefault(); if (g.y <= 0.5) { g.vy = 0.7; SFX.kick(); } return; }
     if (g.kind === "mole") { const el = e.target.closest("[data-hole]"); if (!el) return; e.preventDefault();
       const h = g.holes[Number(el.dataset.hole)]; if (!h || h.up <= 0 || h.hit) return; h.hit = true; h.up = Math.min(h.up, 260);
       const pts = h.kind === "vip" ? 2 : 1; g.score += pts; el.querySelector("img").src = FR + MOLE.hit + ".png"; SFX.kick(); if (pts > 1) { SFX.catch(); fx("✨"); }
@@ -569,7 +658,11 @@
   });
   function gameTick(dt) {
     const g = game, st = $("stage"); if (!st) return; const H = st.clientHeight, W = stageW(); g.left -= dt;
-    if (g.kind === "memory") { const bar = $("gamebar"); if (bar) bar.textContent = "配對 " + g.score + "/6　" + ((performance.now() - g.t0) / 1000).toFixed(1) + " 秒"; return; }
+    if (g.kind === "memory") { const el = Math.max(0, (performance.now() - g.t0) / 1000), bar = $("gamebar");
+      if (bar) bar.textContent = "第 " + g.lv + " 關　" + g.score + "/" + g.pairs + "　" + (g.limit ? "還有 " + Math.ceil(Math.max(0, g.limit / 1000 - el)) + " 秒" : el.toFixed(1) + " 秒");
+      if (g.limit && el * 1000 >= g.limit && !g.lock) { g.timeout = true; endGame(false); } return; }
+    if (g.kind === "jump") { jumpTick(dt, W, st); return; }
+    if (g.kind === "cups" || g.kind === "simon") return;
     if (g.kind === "mole") { moleTick(dt); const bar = $("gamebar"); if (bar) bar.textContent = "打到 " + g.score + " 分　還有 " + Math.ceil(Math.max(0, g.left) / 1000) + " 秒"; if (g.left <= 0) endGame(false); return; }
     if (g.kind === "catch") {
       g.spawn -= dt; if (g.spawn <= 0) { g.spawn = 700 + Math.random() * 500; const e = document.createElement("div"); e.className = "drop"; e.innerHTML = emo(SNACK[s.who][Math.floor(Math.random() * 3)], 40);
@@ -596,7 +689,7 @@
     const bd = $("board"); if (bd) bd.innerHTML = "";
     const gb = $("gamebtns"); if (gb) gb.style.display = ""; const gh = $("gamehint"); if (gh) gh.style.display = "none";
     if (quiet) return;
-    if (g.kind === "memory" || g.kind === "mole") { endBoard(g); return; }
+    if (g.kind !== "catch" && g.kind !== "ball") { endBoard(g); return; }
     const best = s.best[g.kind] || 0; if (g.score > best) s.best[g.kind] = g.score;
     let msg = (g.kind === "catch" ? "接到 " : "踢了 ") + g.score + (g.kind === "catch" ? " 個" : " 下");
     if (g.score >= 5) { s.joy = clamp(joy() + 1); s.jAt = now(); msg += "，心情 +1";
@@ -607,14 +700,19 @@
   }
   function endBoard(g) {
     let n, msg, win, rec = false;
-    if (g.kind === "memory") { n = Math.round((performance.now() - g.t0) / 100) / 10; msg = "翻完了，花 " + n + " 秒";
-      if (!s.best.memory || n < s.best.memory) { rec = true; s.best.memory = n; } win = true; }
-    else { n = g.score; msg = "打到 " + n + " 分"; if (n > (s.best.mole || 0)) { rec = true; s.best.mole = n; } win = n >= 10; }
+    if (g.kind === "memory") {
+      if (g.timeout || g.score < g.pairs) { n = g.score; msg = "時間到，第 " + g.lv + " 關配了 " + g.score + "/" + g.pairs + " 對"; win = false; }
+      else { n = Math.round((performance.now() - g.t0) / 100) / 10; msg = "第 " + g.lv + " 關過關，花 " + n + " 秒";
+        const b = s.best.memLv[g.lv]; if (!b || n < b) { rec = true; s.best.memLv[g.lv] = n; } if (g.lv === 1 && (!s.best.memory || n < s.best.memory)) s.best.memory = n;
+        if (g.lv >= (s.memMax || 1) && g.lv < 5) { s.memMax = g.lv + 1; g.unlocked = true; msg += "，第 " + (g.lv + 1) + " 關開放了"; } win = true; } }
+    else if (g.kind === "mole") { n = g.score; msg = "打到 " + n + " 分"; if (n > (s.best.mole || 0)) { rec = true; s.best.mole = n; } win = n >= 10; }
+    else { n = g.score; const W = { jump: ["得了 ", " 分", 15], cups: ["猜對 ", " 輪", 4], simon: ["記住了 ", " 個", 6] }[g.kind];
+      msg = W[0] + n + W[1]; if (n > (s.best[g.kind] || 0)) { rec = true; s.best[g.kind] = n; } win = n >= W[2]; }
     if (rec) msg += "，新紀錄";
     if (win) { s.joy = clamp(joy() + 1); s.jAt = now(); msg += "，心情 +1"; SFX.win(); playAnim(["sit", "jump-2", "sit", "jump-2", "sit"], 300, 1500); bumpFace("spin"); fx("🎉"); }
     else say("再玩一次嘛");
-    if (R()) { const c = win ? 3 : 1; s.coins = (s.coins || 0) + c; msg += "，幣 +" + c; }
-    add("game", { g: g.kind, n }); toast(msg); save(); refresh(); sync();
+    if (R()) { const c = win ? (g.kind === "memory" ? 2 + g.lv : 3) : 1; s.coins = (s.coins || 0) + c; msg += "，幣 +" + c; }
+    add("game", { g: g.kind, n }); toast(msg); save(); if (g.unlocked) build(); refresh(); sync();
   }
   document.addEventListener("pointerdown", e => { if (!game || game.kind !== "ball") return; const st = $("stage"); if (!st || !st.contains(e.target)) return;
     const r = st.getBoundingClientRect(), b = game.ball, cx = r.left + b.x + 22, cy = r.bottom - b.y - 22;
@@ -660,7 +758,11 @@
       '<p class="small" id="gamehint" style="display:none;margin:10px 4px"></p><div id="board"></div>' +
       '<div id="gamebtns"><div class="card"><h2>接食物</h2><p class="small">20 秒內接住掉下來的' + SNACK[s.who].map(c => emo(c, 20)).join("") + '。接到 5 個以上，飽足和心情各加一格。最高紀錄 <span id="bestcatch"></span> 個。</p><div class="row"><button data-game="catch">開始</button></div></div>' +
       '<div class="card"><h2>玩球</h2><p class="small">20 秒內一直點球，把它踢高。踢到 5 下以上，心情加一格。最高紀錄 <span id="bestball"></span> 下。</p><div class="row"><button data-game="ball">開始</button></div></div>' +
-      '<div class="card"><h2>記憶翻牌</h2><p class="small">12 張牌翻兩張一樣的配對，全部配完看花幾秒。翻完心情加一格。最快紀錄 <span id="bestmemory"></span>。</p><div class="row"><button data-game="memory">開始</button></div></div>' +
+      '<div class="card"><h2>記憶翻牌</h2><p class="small">翻兩張一樣的配對，過關開放下一關。第 1 關 6 對、先給你看 3 秒；第 2 關 8 對、看 1.5 秒；第 3 關 10 對；第 4 關 12 對、100 秒內；第 5 關 15 對、120 秒內。</p><div class="small" id="bestmemlv"></div>' +
+        '<div class="lvrow">' + [1, 2, 3, 4, 5].map(l => '<button data-game="memory" data-lv="' + l + '"' + (l > (s.memMax || 1) ? ' disabled aria-label="第 ' + l + ' 關，還沒開放"' : '') + '>' + (l > (s.memMax || 1) ? "🔒" : "第 " + l + " 關") + '</button>').join("") + '</div></div>' +
+      '<div class="card"><h2>兔子跳跳</h2><p class="small">點房間讓兔子跳過便便，吃到紅蘿蔔加 3 分，越跑越快，撞到就結束。拿到 15 分以上，心情加一格。最高紀錄 <span id="bestjump"></span> 分。</p><div class="row"><button data-game="jump">開始</button></div></div>' +
+      '<div class="card"><h2>猜紅蘿蔔</h2><p class="small">紅蘿蔔藏在杯子下，看杯子怎麼換再猜。每輪換得更多更快，猜錯就結束。猜對 4 輪以上，心情加一格。最高紀錄 <span id="bestcups"></span> 輪。</p><div class="row"><button data-game="cups">開始</button></div></div>' +
+      '<div class="card"><h2>照著做</h2><p class="small">記住亮起來的順序再點一次，每輪多一個。記住 6 個以上，心情加一格。最高紀錄 <span id="bestsimon"></span> 個。</p><div class="row"><button data-game="simon">開始</button></div></div>' +
       '<div class="card"><h2>打地鼠兔</h2><p class="small">20 秒內兔子從洞裡探頭就點牠，看牙兔 2 分。打到 10 分以上，心情加一格。最高紀錄 <span id="bestmole"></span> 分。</p><div class="row"><button data-game="mole">開始</button></div></div></div></div>';
     html += '<div class="page' + (t === "room" ? " on" : "") + '">' + (t === "room" ? stageHTML() : "") +
       '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries({ ...ROOMS, ...(XMAS() && have.has("bg-xmas") || s.room === "xmas" ? { xmas: "耶誕夜" } : {}) }).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
@@ -751,13 +853,14 @@
       : s.wxErr ? "天氣暫時抓不到，等一下再試" : "抓天氣中…");
     set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "act_in" ? NAME[OTHER[s.who]] + "叫你" + esc(ACTS[e.n] ? ACTS[e.n].word : "") : e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (GAMEWORD[e.g] || GAMEWORD.catch)[0] + esc(e.n) + (GAMEWORD[e.g] || GAMEWORD.catch)[1] : LOG[e.k] || "") + '</div>').join(""));
     if (R()) tamaView(mood);
-    set("bestcatch", String(s.best.catch || 0)); set("bestball", String(s.best.ball || 0)); set("bestmemory", s.best.memory ? s.best.memory + " 秒" : "還沒有"); set("bestmole", String(s.best.mole || 0));
+    set("bestcatch", String(s.best.catch || 0)); set("bestball", String(s.best.ball || 0)); set("bestmemory", s.best.memory ? s.best.memory + " 秒" : "還沒有"); set("bestjump", String(s.best.jump || 0)); set("bestcups", String(s.best.cups || 0)); set("bestsimon", String(s.best.simon || 0));
+    set("bestmemlv", "最快紀錄：" + [1, 2, 3, 4, 5].map(l => "第 " + l + " 關 " + (s.best.memLv[l] ? s.best.memLv[l] + " 秒" : "–")).join("、")); set("bestmole", String(s.best.mole || 0));
   }
 
   document.addEventListener("click", e => { if (e.target.closest("[data-poop]")) { act.clean(true); return; } if (e.target.closest("[data-xgift]")) { act.xgift(); return; } const b = e.target.closest("button"); if (!b) { if (e.target.closest("#face") && !game) act.pet(); return; }
     const d = b.dataset;
     if (d.pick) act.pick(d.pick); else if (d.act) act[d.act](); else if (d.note) act.note(Number(d.note)); else if (d.tab) act.tab(d.tab);
-    else if (d.room) act.room(d.room); else if (d.deco) act.deco(d.deco); else if (d.wear) act.wear(d.wear); else if (d.game) act.game(d.game); else if (d.item) act.item(d.item); });
+    else if (d.room) act.room(d.room); else if (d.deco) act.deco(d.deco); else if (d.wear) act.wear(d.wear); else if (d.game) act.game(d.game, Number(d.lv) || 1); else if (d.item) act.item(d.item); });
   // 還沒畫的圖：物品換成表情符號，兔子的圖換成代替的那張
   document.addEventListener("error", e => { const el = e.target; if (!el || el.tagName !== "IMG") return;
     if (el.dataset && el.dataset.fb) { const m = /img\/([\w-]+)\.png$/.exec(el.getAttribute("src") || ""); if (m) noArt.add(m[1]); el.replaceWith(document.createTextNode(el.dataset.fb)); return; }

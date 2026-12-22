@@ -370,7 +370,7 @@
     const h = LUNARH[k] || FIXEDH[md]; if (h) out.push({ name: h[0], emoji: h[1], line: h[2], big: h[3] ? 1 : 0 });
     if (!out.length) return null; const top = out[0]; top.names = out.map(x => x.emoji + " " + x.name).join("・"); top.big = out.some(x => x.big) ? 1 : 0; return top;
   }
-  const holiWear = () => { if (XMAS()) return "xmas"; const h = holiToday(); if (!h) return null; const m = HOLIWEAR.find(([re]) => re.test(h.names)); return m ? m[1] : null; };
+  const holiWear = () => { const h = holiToday(), m = h && HOLIWEAR.find(([re]) => re.test(h.names)); return m ? m[1] : XMAS() ? "xmas" : null; };
   const freeWear = w => (w === "xmas" && XMAS()) || holiWear() === w;
   // 接下來 60 天內最近的節日或紀念日
   function nextDays() {

@@ -121,7 +121,7 @@
   textarea { width:100%; min-height:70px; background:#0c0c0e; color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit; font-size:15px; -webkit-user-select:text; user-select:text; resize:vertical; }
   .day { border-top:1px solid var(--line); padding:8px 0; }
   .day:first-child { border-top:none; }
-  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 86px); transform:translateX(-50%); background:#2a2a2e; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:9; white-space:nowrap; }
+  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 86px); transform:translateX(-50%); background:#2a2a2e; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; z-index:9; width:max-content; max-width:86vw; text-align:center; line-height:1.4; }
   .toast.on { opacity:1; }
   /* 耶誕節：下雪、耶誕房間、禮物 */
   .room-xmas { background:url(img/bg-xmas.jpg) center bottom/cover no-repeat, linear-gradient(#0e1a33 0%, #23365c 58%, #eef3f8 58%, #d3dde8 100%); }
@@ -242,7 +242,9 @@
   const HOLI_T = /[?&]holi=(\d{4}-\d{2}-\d{2})/.exec(location.search);
   const XMAS = () => { if (/[?&]xmas/.test(location.search)) return true; const d = new Date(); const m = d.getMonth() + 1, day = d.getDate(); return m === 12 && day >= 20 && day <= 26; };
   // 換裝：長大的兔子用紅蘿蔔幣買。圖（img/rabbit-xxx.png）到了才會出現；耶誕裝在耶誕節期間免費送
-  const OUTFITS = { xmas: ["耶誕裝", 0], beanie: ["毛線帽", 30], scarf: ["圍巾", 30], flower: ["花圈", 40], hoodie: ["連帽衣", 60], crown: ["皇冠披風", 80] };
+  const OUTFITS = { xmas: ["耶誕裝", 0], beanie: ["毛線帽", 30], scarf: ["圍巾", 30], flower: ["花圈", 40], hoodie: ["連帽衣", 60], crown: ["皇冠披風", 80], cny: ["新年裝", 60], valentine: ["情人節裝", 60], moon: ["中秋裝", 60], halloween: ["南瓜裝", 60], party: ["派對帽", 60] };
+  // 節日衣服：那天免費，開「自動」的時候會自己穿上
+  const HOLIWEAR = [[/除夕|春節|元宵/, "cny"], [/情人節|七夕/, "valentine"], [/中秋/, "moon"], [/萬聖/, "halloween"], [/週年|生日/, "party"]];
   const have = new Set(); // 已經放上網站的新圖
   const MISSIONS = { feed: [3, "餵飯 3 次"], pet: [3, "摸摸 3 次"], clean: [1, "清 1 次便便"], bath: [1, "洗 1 次澡"], game: [1, "玩 1 場遊戲"], heart_out: [1, "送 1 顆愛心"] };
   const CAUSE = { food: "餓壞了", dirty: "太髒了", sick: "生病沒醫" };
@@ -328,7 +330,8 @@
   const RAINY = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
   const wxWear = w => !w ? null : RAINY(w.code) || w.pop >= 50 ? "rain" : w.lo <= 14 || w.feel <= 14 ? "cold" : w.hi >= 28 ? "sun" : null;
   const wearNow = () => { const w = s.wearMode;
-    if (OUTFITS[w]) return R() && have.has("rabbit-" + w) && !baby() && (s.ownedWear.includes(w) || (w === "xmas" && XMAS())) ? w : wxWear(s.wx);
+    if (OUTFITS[w]) return R() && have.has("rabbit-" + w) && !baby() && (s.ownedWear.includes(w) || freeWear(w)) ? w : wxWear(s.wx);
+    if (w === "auto" && R() && !baby()) { const hw = holiWear(); if (hw && have.has("rabbit-" + hw)) return hw; }
     return w === "auto" ? wxWear(s.wx) : w === "none" ? null : w; };
   const SKY = c => c == null ? "" : c === 0 ? "晴" : c <= 2 ? "多雲" : c === 3 ? "陰" : c <= 48 ? "霧" : c <= 57 ? "毛毛雨" : c <= 67 ? "下雨" : c <= 77 ? "下雪" : c <= 82 ? "陣雨" : c <= 86 ? "陣雪" : "雷雨";
   const tipOf = w => { if (!w) return ""; const top = w.lo <= 10 ? "羽絨衣" : w.lo <= 15 ? "厚外套" : w.lo <= 20 ? "薄外套" : w.hi >= 30 ? "短袖防曬" : w.hi >= 26 ? "短袖" : "長袖";
@@ -339,7 +342,7 @@
   const ago = t => { const m = Math.round((now() - t) / 60000); return m < 1 ? "剛剛" : m < 60 ? m + " 分鐘前" : m < 1440 ? Math.round(m / 60) + " 小時前" : Math.round(m / 1440) + " 天前"; };
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const $ = id => document.getElementById(id);
-  const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1800); };
+  const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), Math.max(1800, String(t).length * 110)); };
 
   // 聲音：用瀏覽器自己合成，不用另外下載檔案
   let ac = null;
@@ -367,6 +370,8 @@
     const h = LUNARH[k] || FIXEDH[md]; if (h) out.push({ name: h[0], emoji: h[1], line: h[2], big: h[3] ? 1 : 0 });
     if (!out.length) return null; const top = out[0]; top.names = out.map(x => x.emoji + " " + x.name).join("・"); top.big = out.some(x => x.big) ? 1 : 0; return top;
   }
+  const holiWear = () => { const h = holiToday(), m = h && HOLIWEAR.find(([re]) => re.test(h.names)); return m ? m[1] : XMAS() ? "xmas" : null; };
+  const freeWear = w => (w === "xmas" && XMAS()) || holiWear() === w;
   // 接下來 60 天內最近的節日或紀念日
   function nextDays() {
     const D = s.dates || {}, list = [], base = dayStart(now());
@@ -568,7 +573,7 @@
       if (R() && !s.owned.includes(d)) { if (!pay(DECO_PRICE)) return; s.owned.push(d); add("buy"); toast("買了" + DECOS[d][1]); }
       s.decos = s.decos.includes(d) ? s.decos.filter(x => x !== d) : [...s.decos, d]; save(); build(); },
     wear(w) { if (OUTFITS[w]) { if (!R()) return; if (baby()) { toast("長大以後才能換裝"); return; }
-        const free = w === "xmas" && XMAS(); if (!free && !s.ownedWear.includes(w)) { if (!pay(OUTFITS[w][1])) return; s.ownedWear.push(w); add("buy"); toast("買了" + OUTFITS[w][0]); SFX.win(); } }
+        const free = freeWear(w); if (!free && !s.ownedWear.includes(w)) { if (!pay(OUTFITS[w][1])) return; s.ownedWear.push(w); add("buy"); toast("買了" + OUTFITS[w][0]); SFX.win(); } }
       s.wearMode = w; save(); build(); sync(); },
     xgift() { if (!R() || !XMAS() || !s.alive) return; const k = dayKey(); if (s.xmasGift[k]) return; s.xmasGift[k] = 1;
       const big = /-12-2[45]$/.test(k), r = Math.random(); let msg;
@@ -586,7 +591,7 @@
       const ks = Object.keys(s.guestPets); while (ks.length > 10) delete s.guestPets[ks.shift()]; save(); refresh(); },
     // ── 冒險：出門 1、3、6 小時，回來帶明信片；一天最多 3 次
     adv(kind) { if (!R() || !s.alive || !ADV[kind]) return; if (away() || outNow()) { toast(nm() + "現在不在家"); return; }
-      if (s.sick) { toast("生病了，先吃藥再出門"); return; } if (Math.ceil(food()) < 1) { toast("肚子太餓，先餵飯再出門"); return; }
+      if (s.sick) { toast("生病了，先吃藥再出門"); return; } const need = kind === "long" ? 3 : kind === "mid" ? 2 : 1; if (Math.ceil(food()) < need) { toast(ADV[kind][0] + "要飽足 " + need + " 格以上，先餵飯再出門"); return; }
       const k = dayKey(), n = s.advDay[k] || 0; if (n >= ADV_PER_DAY) { toast("今天已經冒險 " + ADV_PER_DAY + " 次了，明天再去"); return; }
       sim(); s.advDay = { [k]: n + 1 }; s.adv = { kind, at: now(), until: now() + ADV[kind][1] }; add("adv"); say("出發囉！"); SFX.win();
       toast(nm() + "去" + ADV[kind][0] + "，" + clock(s.adv.until) + " 回來"); save(); build(); sync(); },
@@ -884,8 +889,8 @@
       '<div class="card"><h2>房間</h2><div class="grid">' + Object.entries({ ...ROOMS, ...(XMAS() && have.has("bg-xmas") || s.room === "xmas" ? { xmas: "耶誕夜" } : {}) }).map(([k, v]) => '<button data-room="' + k + '"' + (s.room === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>擺設（點一下放上去或拿掉）</h2><div class="grid">' + Object.entries(DECOS).filter(([k]) => k !== "xmastree" || have.has("deco-xmastree")).map(([k, v]) => '<button data-deco="' + k + '"' + (s.decos.includes(k) ? ' class="sel"' : '') + '><img src="img/' + v[0] + '.png" alt="">' + v[1] + (R() && !s.owned.includes(k) && !(k === "xmastree" && XMAS()) ? ' ' + DECO_PRICE + '幣' : '') + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>衣服</h2><div class="grid">' + Object.entries(WEARS).map(([k, v]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + v + '</button>').join("") +
-        (R() ? Object.entries(OUTFITS).filter(([k]) => have.has("rabbit-" + k) && (k !== "xmas" || XMAS() || s.ownedWear.includes(k))).map(([k, [w, price]]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + w + (s.ownedWear.includes(k) || (k === "xmas" && XMAS()) ? '' : ' ' + price + '幣') + '</button>').join("") : '') + '</div>' +
-      '<p class="small" style="margin:8px 0 0">開心或還好的時候才會穿上；餓、想睡、生氣時會換回那個表情。' + (R() ? '買來的衣服長大的兔子才能穿，買了就一直是你的。' : '') + '</p></div>' +
+        (R() ? Object.entries(OUTFITS).filter(([k]) => have.has("rabbit-" + k) && (k !== "xmas" || XMAS() || s.ownedWear.includes(k))).map(([k, [w, price]]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + w + (s.ownedWear.includes(k) ? '' : freeWear(k) ? ' 今天免費' : ' ' + price + '幣') + '</button>').join("") : '') + '</div>' +
+      '<p class="small" style="margin:8px 0 0">開心或還好的時候才會穿上；餓、想睡、生氣時會換回那個表情。' + (R() ? '買來的衣服長大的兔子才能穿，買了就一直是你的。新年裝、情人節裝、中秋裝、南瓜裝在那個節日免費，派對帽在生日和週年免費；衣服選「跟天氣」的話，節日當天會自己換上。' : '') + '</p></div>' +
       '<div class="row"><button data-act="photo">拍一張照</button></div></div>';
     html += '<div class="page' + (t === "book" ? " on" : "") + '">' +
       '<div class="card"><h2>今天的日記</h2><textarea id="diarytext" maxlength="500" placeholder="寫點今天的事…">' + esc((s.days[dayKey()] || {}).text || "") + '</textarea><div class="row" style="margin-bottom:0"><button data-act="diary">存起來</button></div></div>' +
@@ -969,7 +974,7 @@
     const mood = moodOf(), wear = wearNow(), mad = angry(), pw = OTHER[s.who], p = s.partner;
     const img = $("petimg"); if (img) { const src = frameSrc(performance.now(), false) || picOf(s.who, mood, wear); if (img.getAttribute("src") !== src) img.setAttribute("src", src); img.alt = NAME[s.who] + "，" + WORD[mood]; }
     const set = (id, h) => { const e = $(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
-    set("moodtag", WORD[mood] + "・" + LINE[mood]);
+    const o2 = R() ? outNow() : null; set("moodtag", o2 === "visit" ? "拜訪中・在企鵝家玩" : o2 === "adv" ? "冒險中・去" + (ADV[s.adv.kind] || ADV.short)[0] : WORD[mood] + "・" + LINE[mood]);
     set("wxtag", s.wx ? Math.round(s.wx.t) + "° " + SKY(s.wx.code) : "");
     set("topinfo", s.offline ? "連線中斷，稍後再試" : "");
     set("soundbtn", s.sound ? "🔊" : "🔇");

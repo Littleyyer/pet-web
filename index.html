@@ -190,6 +190,14 @@
   .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .badge { text-align: center; border-radius: 12px; padding: 6px 4px; background: rgba(0,0,0,.04); display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .badge:not(.got) img { filter: grayscale(1) opacity(.35); } .badge b { font-size: 13px; } .badge small { font-size: 11px; color: #888; line-height: 1.3; }
+  .gxchg button.primary { border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .giftcard { display:flex; gap:10px; align-items:flex-start; background:#0d0d0f; border:1px solid var(--line); border-radius:14px; padding:10px; margin:8px 0; }
+  .giftcard img { flex:none; }
+  .giftpick { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .giftpick button { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; font-size:12px; }
+  .giftpick button.sel { border-color:var(--accent); color:var(--accent); }
+  #giftcard { width:100%; min-height:70px; }
+  .gdot { font-size:10px; margin-left:2px; }
 </style>
 </head>
 <body>
@@ -1247,9 +1255,9 @@
         '<div class="row" style="margin-bottom:0"><button data-act="dates">存起來</button></div><p class="small" style="margin:8px 0 0">到了那天會有特別的畫面和禮物，企鵝那邊也看得到倒數。</p></div>' : '') +
       badgeHTML() + '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div>' +
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
-    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
-    html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🤝", "一起玩"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + '</button>').join("") + '</div>';
-    app.innerHTML = html; if (t === "duo") drawRender();
+    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="giftbox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
+    html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🤝", "一起玩"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
+    app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); } catch {}
     refresh();
   }
   const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
@@ -1427,6 +1435,73 @@
     if (!m) { toast("找不到配對碼，請貼完整的連結"); return; }
     location.replace("./" + (/as=penguin/.test(v) ? "?as=penguin" : "") + "#" + m[1].toUpperCase());
   };
+  // ── 耶誕交換禮物：寫一張卡片、選一份禮物，對方拆開才看得到 ──
+  const GIFTS = { coins: ["coin", "紅蘿蔔幣 20 枚"], strawberry: ["food-strawberry", "草莓 3 顆"], lettuce: ["food-lettuce", "生菜 3 顆"], soap: ["soap", "肥皂 2 塊"], scarf: ["rabbit-scarf", "圍巾"], beanie: ["rabbit-beanie", "毛線帽"] };
+  const gf = { st: null, pick: "scarf", draft: "", busy: false, msg: "", opening: 0, shown: "" };
+  const giftNew = () => !!(gf.st && (gf.st.in || []).some(g => !g.opened));
+  async function giftOp(op, extra) {
+    if (!PAIR || !s.who || (gf.busy && op === "get")) return; gf.busy = true;
+    try {
+      const r = await fetch(SYNC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, gift: { op, ...(extra || {}) } }) }).then(x => x.json());
+      if (r.error) { gf.msg = r.error; } else { const was = giftNew(); gf.st = r; if (!was && giftNew() && op === "get") { toast(NAME[OTHER[s.who]] + "送你一份耶誕禮物，到「一起玩」拆開"); SFX.win(); } }
+      if (op === "open") giftGot();
+    } catch { if (op !== "get") gf.msg = "沒連上，等一下再試"; }
+    gf.busy = false; giftRender();
+  }
+  // 拆開的禮物：兔子拿到東西，企鵝心情變好；每份只算一次
+  function giftGot() {
+    s.giftGot = s.giftGot || {};
+    for (const g of (gf.st && gf.st.in) || []) {
+      if (!g.opened || s.giftGot[g.id]) continue; s.giftGot[g.id] = 1;
+      s.joy = clamp(joy() + 1); s.jAt = now();
+      if (R()) {
+        if (g.gift === "coins") coin(20); else if (g.gift === "strawberry") s.inv.strawberry = (s.inv.strawberry || 0) + 3; else if (g.gift === "lettuce") s.inv.lettuce = (s.inv.lettuce || 0) + 3;
+        else if (g.gift === "soap") s.inv.soap = (s.inv.soap || 0) + 2; else if (OUTFITS[g.gift]) { if (!s.ownedWear.includes(g.gift)) s.ownedWear.push(g.gift); else coin(15); }
+      }
+      add("gift"); fx("🎁"); SFX.win(); save();
+    }
+  }
+  const gImg = (k, px) => art(GIFTS[k] ? GIFTS[k][0] : "xmas-gift", px, "🎁");
+  const gWhen = t => new Date(t).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  function giftHTML() {
+    if (!PAIR || !s.who || !gf.st) return "";
+    const pw = NAME[OTHER[s.who]], st = gf.st, inc = st.in || [], o = st.out;
+    const unopened = inc.filter(g => !g.opened), opened = inc.filter(g => g.opened).slice(0, 3);
+    if (!XMAS() && !inc.length && !o) return "";
+    let h = '<div class="card gxchg"><h2>🎄 耶誕交換禮物</h2>';
+    // 收到、還沒拆
+    for (const g of unopened.slice(0, 1)) h += '<div style="text-align:center;margin:6px 0 12px"><img src="img/xmas-gift.png" alt="禮物盒" style="width:120px;height:120px;object-fit:contain"><div style="margin:6px 0">' + pw + '送你一份禮物（' + gWhen(g.at) + '）</div><button data-gift="open" data-v="' + g.id + '" class="primary" style="min-width:140px;padding:10px 24px">拆開</button></div>';
+    // 收到、拆開了
+    for (const g of opened) h += '<div class="giftcard">' + gImg(g.gift, 54) + '<div><div class="small">' + pw + '送的 · ' + esc((GIFTS[g.gift] || ["", "禮物"])[1]) + '</div><div style="white-space:pre-wrap;-webkit-user-select:text;user-select:text">' + (g.card ? esc(g.card) : '（沒有寫卡片）') + '</div></div></div>';
+    // 自己送出的
+    if (o) h += '<div class="small" style="margin:8px 0">' + (o.opened ? '🎉 ' + pw + '在 ' + gWhen(o.opened) + ' 拆開了你送的' + esc((GIFTS[o.gift] || ["", "禮物"])[1]) + '。' : '你送的' + esc((GIFTS[o.gift] || ["", "禮物"])[1]) + '已經放在' + pw + '那邊，等對方拆開。') + '</div>';
+    // 寫卡片、選禮物
+    const pending = o && !o.opened;
+    if (XMAS() && !pending && (st.sentToday || 0) < 3) {
+      h += '<div class="small" style="margin:6px 0">寫一張卡片給' + pw + '：</div><textarea id="giftcard" maxlength="120" placeholder="想說的話（最多 120 字）">' + esc(gf.draft) + '</textarea>' +
+        '<div class="small" style="margin:8px 0 4px">選一份禮物：</div><div class="giftpick">' + Object.entries(GIFTS).map(([k, [, n]]) => '<button data-gift="pick" data-v="' + k + '"' + (gf.pick === k ? ' class="sel"' : '') + '>' + gImg(k, 40) + '<span>' + n + '</span></button>').join("") + '</div>' +
+        '<div class="row" style="margin-bottom:0"><button data-gift="send" class="primary">包好送出</button></div>' +
+        '<p class="small" style="margin:8px 0 0">' + pw + '拆開前只看得到一個禮物盒。' + (R() ? '企鵝拆開心情會變好。' : '兔子收到會拿到這份東西，圍巾和毛線帽長大後就能穿。') + '一天最多送 3 份，對方拆了才能送下一份。</p>';
+    } else if (XMAS() && pending) h += '<p class="small" style="margin:6px 0 0">對方拆開後就能再送一份。</p>';
+    if (gf.msg) h += '<p class="small" style="margin:8px 0 0;color:var(--accent)">' + esc(gf.msg) + '</p>';
+    return h + '</div>';
+  }
+  function giftRender() {
+    const el = $("giftbox"); if (!el) return; if (document.activeElement && document.activeElement.id === "giftcard") return;
+    const h = giftHTML(); if (h !== gf.shown) { gf.shown = h; el.innerHTML = h; }
+    const tb = document.querySelector('[data-tab="duo"] .gdot'); if (tb) tb.style.display = giftNew() ? "inline" : "none";
+  }
+  document.addEventListener("input", e => { if (e.target && e.target.id === "giftcard") gf.draft = e.target.value; });
+  document.addEventListener("focusout", e => { if (e.target && e.target.id === "giftcard") setTimeout(giftRender, 50); });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-gift]"); if (!b) return; const k = b.dataset.gift, v = b.dataset.v; gf.msg = "";
+    if (k === "pick") { gf.pick = v; gf.shown = ""; giftRender(); }
+    else if (k === "send") { const c = $("giftcard"); if (c) gf.draft = c.value; if (c) c.blur(); giftOp("send", { card: gf.draft.trim(), gift: gf.pick }).then(() => { if (!gf.msg) { gf.draft = ""; toast("禮物包好送出了"); fx("🎁"); SFX.win(); gf.shown = ""; giftRender(); } }); }
+    else if (k === "open") giftOp("open", { id: Number(v) });
+  });
+  setInterval(() => { if (!document.hidden) giftOp("get"); }, 20000);
+  setInterval(() => { if (!document.hidden && s.tab === "duo") giftOp("get"); }, 4000);
+  setTimeout(() => giftOp("get"), 1500);
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);

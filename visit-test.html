@@ -603,7 +603,7 @@
   const bumpFace = cls => { const f = $("face"); if (!f) return; f.classList.remove("spin", "jump", "shake"); void f.offsetWidth; f.classList.add(cls); setTimeout(() => f.classList.remove(cls), cls === "shake" ? 1200 : 800); };
   const react = kind => { if (kind === "poke") { SFX.poke(); playAnim(["poked"], 1200, 1200); bumpFace("jump"); fx("👉"); } };
   // 死掉或出遠門時，照顧的按鈕不能用
-  const careOK = () => { if (!R()) return true; if (!s.alive) { toast(nm() + "已經去當天使了"); return false; } if (away()) { toast("出遠門中，先按回家"); return false; } const o = outNow(); if (o) { toast(nm() + (o === "visit" ? "在企鵝家玩" : "去冒險了") + "，回來再照顧"); return false; } return true; };
+  const careOK = () => { if (!R()) { if (pVisitOn()) { toast("企鵝去兔子家玩了，" + clock(s.pvisit.until) + " 回來"); return false; } return true; } if (!s.alive) { toast(nm() + "已經去當天使了"); return false; } if (away()) { toast("出遠門中，先按回家"); return false; } const o = outNow(); if (o) { toast(nm() + (o === "visit" ? "在企鵝家玩" : "去冒險了") + "，回來再照顧"); return false; } return true; };
   const coin = (n, why) => { s.coins = (s.coins || 0) + n; if (why) toast(why + "，紅蘿蔔幣 +" + n); };
   const pay = n => { if ((s.coins || 0) < n) { toast("紅蘿蔔幣不夠，還差 " + (n - (s.coins || 0)) + " 枚"); return false; } s.coins -= n; return true; };
   function missions() { const k = dayKey(), d = s.days[k] || {}, list = todayMissions(); s.paid[k] = s.paid[k] || [];
@@ -1470,7 +1470,7 @@
     const ab = $("awaybtn"); if (ab) ab.textContent = away() ? "回家" : "出遠門";
     const cb = $("cleanbtn"); if (cb) cb.textContent = s.poop ? "清便便 " + s.poop : "清便便";
     const mb = $("medbtn"); if (mb) mb.textContent = s.sick ? "吃藥！" : "吃藥";
-    const at = $("awaytag"); if (at) { at.style.display = gone ? "block" : "none"; set("awaytag", pv ? "🐧 去兔子家玩了，" + clock(s.pvisit.until) + " 回來" : out === "visit" ? "🐧 在企鵝家玩，" + clock(s.visit.until) + " 回來" : out === "adv" ? "🗺️ 去" + (ADV[s.adv.kind] || ADV.short)[0] + "，" + clock(s.adv.until) + " 回來" : "🧳 出遠門中，數值暫停"); }
+    const at = $("awaytag"); if (at) { at.style.display = gone ? "block" : "none"; set("awaytag", pv ? "" : out === "visit" ? "🐧 在企鵝家玩，" + clock(s.visit.until) + " 回來" : out === "adv" ? "🗺️ 去" + (ADV[s.adv.kind] || ADV.short)[0] + "，" + clock(s.adv.until) + " 回來" : "🧳 出遠門中，數值暫停"); }
     const ge = $("guest"); if (ge) { const on = guestOn() && !dead; ge.style.display = on ? "" : "none"; const gi = $("guestimg"); if (on && gi) { const pm = s.partner.mood, src = PIC + "penguin-" + (["happy", "ok", "sleepy", "cold", "rain", "sun"].includes(pm) ? pm : "happy") + ".png"; if (gi.getAttribute("src") !== src) gi.setAttribute("src", src); } }
     const ht = $("holitag"), hd = holiToday(); if (ht) { ht.style.display = hd && !dead ? "" : "none"; set("holitag", hd ? esc(hd.names) : ""); }
     const vNext = (s.visit ? s.visit.at : 0) + VISIT_CD, aN = s.advDay[dayKey()] || 0;
@@ -1537,7 +1537,12 @@
       for (const k of ["aid", "treat"]) { const left = Math.max(0, giftLeft(k)), b = $(k + "btn"); set(k + "left", left > 0 ? "今天還能送 " + left + " 個" : "今天送完了"); if (b) b.disabled = left <= 0 || !home; }
       const next = ((s.pvisit && s.pvisit.at) || 0) + 4 * HR, vb = $("pvisitbtn");
       set("pvisitinfo", pVisitOn() ? "在兔子家玩，到 " + new Date(s.pvisit.until).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) : !rabbitHome() ? "兔子現在不在家" : now() < next ? new Date(next).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) + " 以後可以再去" : "1 小時，4 小時能去一次");
-      if (vb) vb.disabled = pVisitOn() || !rabbitHome() || now() < next; }
+      if (vb) vb.disabled = pVisitOn() || !rabbitHome() || now() < next;
+      /* 企鵝去兔子家：自己房間裡看不到牠，不能餵、不能摸 */
+      const pv = pVisitOn(), pbx = $("petbox"), pat = $("awaytag");
+      if (pbx) pbx.style.visibility = pv ? "hidden" : "";
+      if (pat) { pat.style.display = pv ? "block" : "none"; set("awaytag", pv ? "🐧 去兔子家玩了，" + clock(s.pvisit.until) + " 回來" : ""); }
+      const fbn = $("feedbtn"), pbn = $("petbtn"); if (fbn) fbn.disabled = pv; if (pbn) pbn.disabled = pv || mad; }
     const rg = $("rguest"); if (rg) rg.style.display = !R() && p && p.out === "visit" && p.visit && now() < p.visit.until ? "" : "none";
     const rab = !R() && p && "health" in p;
     set("partner", rab ? rabbitCard(p) : p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +

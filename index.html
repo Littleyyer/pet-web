@@ -198,6 +198,9 @@
   .giftpick button.sel { border-color:var(--accent); color:var(--accent); }
   #giftcard { width:100%; min-height:70px; }
   .gdot { font-size:10px; margin-left:2px; }
+  .vbox button.primary { border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .vrow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:14px; }
+  .vrow button { flex:none; padding:6px 12px; }
 </style>
 </head>
 <body>
@@ -1255,9 +1258,9 @@
         '<div class="row" style="margin-bottom:0"><button data-act="dates">存起來</button></div><p class="small" style="margin:8px 0 0">到了那天會有特別的畫面和禮物，企鵝那邊也看得到倒數。</p></div>' : '') +
       badgeHTML() + '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div>' +
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
-    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="giftbox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
+    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
     html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🤝", "一起玩"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
-    app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); } catch {}
+    app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); } catch {}
     refresh();
   }
   const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
@@ -1502,6 +1505,75 @@
   setInterval(() => { if (!document.hidden) giftOp("get"); }, 20000);
   setInterval(() => { if (!document.hidden && s.tab === "duo") giftOp("get"); }, 4000);
   setTimeout(() => giftOp("get"), 1500);
+  // ── 語音留言：錄一小段話，牠帶到對方那邊播放；錄音只存在後台，留 14 天 ──
+  const TALK = SYNC.replace("pet-sync", "pet-talk");
+  const vc = { list: null, rec: null, chunks: [], t0: 0, blob: null, mime: "", secs: 0, busy: false, msg: "", shown: "", timer: 0, playing: 0, url: "" };
+  const vpost = body => fetch(TALK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, ...body }) }).then(r => r.json());
+  const vNew = () => !!(vc.list && vc.list.some(v => v.from !== ME && !v.heard));
+  async function voiceList() {
+    if (!PAIR || !s.who || vc.busy) return;
+    try { const r = await vpost({ voice: { op: "list" } }); if (r.list) { const was = vNew(); vc.list = r.list; if (!was && vNew()) { toast(NAME[OTHER[s.who]] + "帶來一段語音留言，到「一起玩」聽"); SFX.win(); } } } catch {}
+    voiceRender();
+  }
+  const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  function voiceHTML() {
+    if (!PAIR || !s.who) return "";
+    const pw = NAME[OTHER[s.who]], list = vc.list || [];
+    let h = '<div class="card vbox"><h2>🎙️ 語音留言</h2>';
+    if (vc.rec) h += '<div style="text-align:center;margin:8px 0"><div style="font-size:28px;font-weight:700;color:var(--accent)">● ' + Math.min(20, Math.floor((now() - vc.t0) / 1000)) + ' 秒</div><div class="small">最多 20 秒，時間到會自動停</div><div class="row" style="margin:10px 0 0"><button data-voice="stop" class="primary">停止</button></div></div>';
+    else if (vc.blob) h += '<div class="small" style="margin:6px 0">錄好了 ' + vc.secs.toFixed(1) + ' 秒，先聽一次再送出：</div><div class="row" style="margin-bottom:0"><button data-voice="preview">試聽</button><button data-voice="redo">重錄</button><button data-voice="send" class="primary">讓' + (R() ? "兔子" : "企鵝") + '帶過去</button></div>';
+    else h += canRec() ? '<div class="row" style="margin-bottom:0"><button data-voice="rec" class="primary">按一下開始錄音</button></div>' : '<p class="small">這支手機的瀏覽器不能錄音，請用 iPhone 的 Safari 或主畫面上的圖示打開。</p>';
+    const inc = list.filter(v => v.from !== ME).slice(0, 6), out = list.filter(v => v.from === ME).slice(0, 3);
+    if (inc.length) h += '<div class="small" style="margin:12px 0 4px">' + pw + '帶來的：</div>' + inc.map(v => '<div class="vrow"><span>' + (v.heard ? '' : '<b style="color:var(--accent)">新 </b>') + gWhen(v.at) + ' · ' + v.secs + ' 秒</span><button data-voice="play" data-v="' + v.id + '">' + (vc.playing === v.id ? "播放中…" : "▶ 播放") + '</button></div>').join("");
+    if (out.length) h += '<div class="small" style="margin:12px 0 4px">你送出的：</div>' + out.map(v => '<div class="vrow"><span>' + gWhen(v.at) + ' · ' + v.secs + ' 秒 · ' + (v.heard ? pw + '聽過了' : '還沒聽') + '</span><button data-voice="play" data-v="' + v.id + '">' + (vc.playing === v.id ? "播放中…" : "▶") + '</button></div>').join("");
+    if (!inc.length && !out.length) h += '<p class="small" style="margin:10px 0 0">錄一段話，' + (R() ? "兔子" : "企鵝") + '會帶去給' + pw + '，對方點一下就能聽。</p>';
+    if (vc.msg) h += '<p class="small" style="margin:8px 0 0;color:var(--accent)">' + esc(vc.msg) + '</p>';
+    return h + '<p class="small" style="margin:8px 0 0">錄音只有你們兩個看得到，留 14 天後自動刪掉。</p></div>';
+  }
+  function voiceRender() {
+    const el = $("voicebox"); if (!el) return; const h = voiceHTML(); if (h !== vc.shown) { vc.shown = h; el.innerHTML = h; }
+    const tb = document.querySelector('[data-tab="duo"] .gdot'); if (tb && vNew()) tb.style.display = "inline";
+  }
+  async function voiceRec() {
+    vc.msg = "";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+      vc.chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) vc.chunks.push(e.data); };
+      rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearInterval(vc.timer); vc.secs = Math.min(20, (now() - vc.t0) / 1000); vc.mime = (rec.mimeType || mime || "audio/mp4").split(";")[0]; vc.blob = new Blob(vc.chunks, { type: vc.mime }); vc.rec = null; voiceRender(); };
+      vc.rec = rec; vc.t0 = now(); rec.start(); vc.timer = setInterval(() => { if (now() - vc.t0 >= 20000 && vc.rec) vc.rec.stop(); voiceRender(); }, 500);
+    } catch (e) { vc.msg = "沒辦法錄音：" + ((e && e.name === "NotAllowedError") ? "沒有允許使用麥克風，可以到 iPhone 的設定打開" : (e && e.name === "NotFoundError") ? "找不到麥克風" : ((e && e.message) || e)); vc.rec = null; }
+    voiceRender();
+  }
+  const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(blob); });
+  let vAudio = null;
+  function vPlayUrl(url, id) { if (vAudio) { try { vAudio.pause(); } catch {} } vAudio.src = url; vc.playing = id; vAudio.onended = vAudio.onerror = () => { vc.playing = 0; vc.shown = ""; voiceRender(); }; vAudio.play().catch(() => { vc.playing = 0; vc.msg = "播放不了，再按一次試試"; voiceRender(); }); voiceRender(); }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-voice]"); if (!b) return; const k = b.dataset.voice;
+    if (k === "play" || k === "preview") { vAudio = vAudio || new Audio(); vAudio.play().catch(() => {}); } // iPhone 要在按下去的當下先叫一次 play
+    if (k === "rec") voiceRec();
+    else if (k === "stop") { if (vc.rec) vc.rec.stop(); }
+    else if (k === "redo") { vc.blob = null; vc.msg = ""; voiceRender(); }
+    else if (k === "preview" && vc.blob) { if (vc.url) URL.revokeObjectURL(vc.url); vc.url = URL.createObjectURL(vc.blob); vPlayUrl(vc.url, -1); }
+    else if (k === "send" && vc.blob && !vc.busy) {
+      vc.busy = true; vc.msg = "送出中…"; voiceRender();
+      try { const data = await b64(vc.blob); const r = await vpost({ voice: { op: "put", mime: vc.mime, secs: Math.round(vc.secs * 10) / 10, data } });
+        if (r.error) vc.msg = "沒送出：" + r.error; else { vc.list = r.list; vc.blob = null; vc.msg = ""; toast((R() ? "兔子" : "企鵝") + "把你的話帶過去了"); fx("🎙️"); SFX.win(); add("voice"); } }
+      catch { vc.msg = "沒連上，等一下再試"; }
+      vc.busy = false; voiceRender();
+    } else if (k === "play") {
+      const id = Number(b.dataset.v); vc.playing = id; voiceRender();
+      try { const r = await vpost({ voice: { op: "get", id } }); if (!r.data) throw new Error(r.error || "gone");
+        const bin = atob(String(r.data).replace(/\s+/g, "")), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        if (vc.url) URL.revokeObjectURL(vc.url); vc.url = URL.createObjectURL(new Blob([u8], { type: r.mime || "audio/mp4" })); vPlayUrl(vc.url, id);
+        const it = (vc.list || []).find(v => v.id === id); if (it && it.from !== ME) it.heard = true;
+      } catch (err) { vc.playing = 0; vc.msg = String((err && err.message) || err) === "gone" ? "這段已經過期刪掉了" : "播放不了，再試一次"; voiceRender(); }
+    }
+  });
+  setInterval(() => { if (!document.hidden && !vc.rec) voiceList(); }, 30000);
+  setInterval(() => { if (!document.hidden && s.tab === "duo" && !vc.rec) voiceList(); }, 6000);
+  setTimeout(voiceList, 2000);
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);

@@ -399,10 +399,13 @@
     if (s.awayCard && !away()) { s.awayCard = 0; const a = drawCard(0.25), b = drawCard(0.25); const m1 = giveCard(a), m2 = giveCard(b); s.showCard = b; toast("出遠門回來，帶回" + m1 + "，和" + m2); fx("✨"); save(); setTimeout(sync, 300); }
     if (guestOn() && s.seenGuest !== s.partner.visit.at) { s.seenGuest = s.partner.visit.at; s.joy = clamp(joy() + 1); s.jAt = now(); add("guest"); toast("企鵝來家裡玩了！點牠可以一起玩"); fx("💗"); SFX.heart(); say("企鵝來了！"); save(); }
   }
-  const pcBg = p => p[2].startsWith("linear") ? ' style="background:' + p[2] + '"' : '';
+  // Gemini 生的明信片風景存在後台資料庫；打開大張明信片才載入（一張約 0.8MB），小格子維持顏色
+  const GEN = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/gen-pc-";
+  const GENPC = { 0: "penguinhome", 5: "onsen", 6: "flowers", 7: "orchard", 8: "nightmarket", 9: "rice", 10: "park", 11: "aquarium", 12: "harbor", 13: "desert", 14: "balloon", 15: "volcano", 17: "aurora", 18: "moon", 19: "rainbow", 20: "castle" };
+  const pcBg = (p, big) => { const g = big && GENPC[PLACES.indexOf(p)]; return g ? ' style="background:url(' + GEN + g + ') center/cover no-repeat, ' + p[2] + '"' : p[2].startsWith("linear") ? ' style="background:' + p[2] + '"' : ''; };
   const pcCls = p => p[2].startsWith("linear") ? "" : " room-" + p[2];
-  const bigCard = n => { const p = PLACES[n]; if (!p) return ""; return '<div class="bigpc' + pcCls(p) + '"' + pcBg(p) + '><div class="em">' + p[1] + '</div><img src="' + FR + (n === 0 ? "wave-2" : "sit") + '.png" alt="">' +
-    (n === 0 ? '<img src="' + PIC + 'penguin-happy.png" alt="" style="right:110px;width:96px;height:96px">' : '') + '<div class="cap">來自<b>' + p[0] + '</b>：' + esc(p[4]) + '</div></div>'; };
+  const bigCard = n => { const p = PLACES[n]; if (!p) return ""; const hug = n === 0 && GENPC[0]; return '<div class="bigpc' + pcCls(p) + '"' + pcBg(p, true) + '><div class="em">' + p[1] + '</div>' + (hug ? '' : '<img src="' + FR + (n === 0 ? "wave-2" : "sit") + '.png" alt="">') +
+    (n === 0 && !hug ? '<img src="' + PIC + 'penguin-happy.png" alt="" style="right:110px;width:96px;height:96px">' : '') + '<div class="cap"' + (hug ? ' style="align-self:flex-end;margin:0 12px 10px 0"' : '') + '>來自<b>' + p[0] + '</b>：' + esc(p[4]) + '</div></div>'; };
 
   // ── 同步：開著網頁時每 8 秒問一次，對方的愛心、紙條、戳一下幾秒內就出現
   let syncing = false;

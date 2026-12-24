@@ -195,6 +195,8 @@
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast"></div>
 <script>
+  if (/[?&]debug\b/.test(location.search)) { const shown = []; const show = m => { shown.push(m); let el = document.getElementById("errlog"); if (!el) { el = document.createElement("pre"); el.id = "errlog"; el.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:999;background:#fee;color:#900;font-size:11px;white-space:pre-wrap;max-height:30vh;overflow:auto;margin:0"; document.body.appendChild(el); } el.textContent = shown.slice(-6).join("\n"); };
+    window.addEventListener("error", e => show("錯誤 " + e.message + " @" + e.lineno)); window.addEventListener("unhandledrejection", e => show("錯誤 " + (e.reason && e.reason.message || e.reason))); }
 (() => {
   const PIC = "img/";   // 去背的圖放在網站自己的 img 資料夾
   const SYNC = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-sync";
@@ -1035,7 +1037,7 @@
     const mine = d.turn === s.who, pw = NAME[OTHER[s.who]], n = (d.strokes || []).length, gal = d.gallery || [];
     box.innerHTML = '<div class="card"><h2>接力畫畫 · 題目「' + THEMES[(d.theme || 0) % THEMES.length] + '」</h2><div class="small" style="margin-bottom:6px">' +
       (mine ? '<b style="color:#3a9d52">輪到你畫一筆</b>，畫完換' + pw : '等' + pw + '畫下一筆') + '。一人一筆輪流畫，已經畫了 ' + n + '/40 筆，畫完一幅兩邊都有獎勵。</div>' +
-      '<canvas id="drawcv" width="600" height="600" style="width:100%;max-width:340px;aspect-ratio:1/1;display:block;margin:0 auto;background:#fffdf7;border-radius:12px;touch-action:none;border:3px solid ' + (mine ? '#7bd88f' : '#e3e3e3') + '"></canvas>' +
+      '<canvas id="drawcv" role="img" aria-label="畫布" width="600" height="600" style="width:100%;max-width:340px;aspect-ratio:1/1;display:block;margin:0 auto;background:#fffdf7;border-radius:12px;touch-action:none;border:3px solid ' + (mine ? '#7bd88f' : '#e3e3e3') + '"></canvas>' +
       '<div class="pal">' + PAL.map((c, i) => '<button data-dwc="' + i + '" aria-label="顏色 ' + (i + 1) + '" class="' + (dw.c === i ? 'on' : '') + '" style="background:' + c + '"></button>').join('') + '</div>' +
       '<div class="row"><button data-dwsz="1"' + (dw.sz === 1 ? ' class="sel"' : '') + '>細</button><button data-dwsz="2"' + (dw.sz === 2 ? ' class="sel"' : '') + '>中</button><button data-dwsz="3"' + (dw.sz === 3 ? ' class="sel"' : '') + '>粗</button>' +
       '<button data-dwop="undo">收回</button><button data-dwop="done"' + (n < 2 ? ' disabled' : '') + '>完成這幅</button></div>' +
@@ -1229,7 +1231,7 @@
         '<div class="row" style="margin-bottom:0"><button data-act="dates">存起來</button></div><p class="small" style="margin:8px 0 0">到了那天會有特別的畫面和禮物，企鵝那邊也看得到倒數。</p></div>' : '') +
       badgeHTML() + '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div>' +
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
-    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="duopage">' + lastDuo + '</div><div id="drawbox"></div></div>';
+    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
     html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🤝", "一起玩"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + '</button>').join("") + '</div>';
     app.innerHTML = html; if (t === "duo") drawRender();
     refresh();

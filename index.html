@@ -64,6 +64,9 @@
   button:active { transform:scale(.96); }
   button[disabled] { opacity:.35; }
   button.sel { border-color:var(--accent); color:var(--accent); }
+  .story .simg { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:#eee8dc; }
+  .stext { font-size:15px; line-height:1.65; margin:10px 0 6px; }
+  .sline { font-size:14px; line-height:1.6; margin:6px 0; }
   .townmap { position:relative; border-radius:14px; overflow:hidden; }
   .townmap img { display:block; width:100%; aspect-ratio:896/1200; background:#eee8dc; }
   .tspot { position:absolute; background:none; border:none; padding:0; display:flex; align-items:flex-end; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -962,7 +965,7 @@
     if (m.rps) o.rps = m.rps; if (m.mw) o.mw = m.mw; if (m.box) o.box = m.box; if (m.hide) o.hide = m.hide; if (m.seek) o.seek = m.seek;
     if (m.quiz && m.quiz.d === d) o.quiz = m.quiz; if (m.race && m.race.d === d) o.race = m.race;
     o.coop = { d, n: coopN(s.who) }; o.best = { catch: s.best.catch || 0, ball: s.best.ball || 0, jump: s.best.jump || 0, cups: s.best.cups || 0, simon: s.best.simon || 0, mole: s.best.mole || 0, memory: s.best.memory || 0, memMax: s.memMax || 1 };
-    if (R() && Array.isArray(m.garden)) o.garden = m.garden; if (!R() && m.water) o.water = m.water; if (m.duel) o.duel = m.duel;
+    if (m.story) o.story = m.story; if (R() && Array.isArray(m.garden)) o.garden = m.garden; if (!R() && m.water) o.water = m.water; if (m.duel) o.duel = m.duel;
     if (s.tab === "duo" && !document.hidden) o.on = now(); return o; };
   // 獎勵：兔子拿幣和心情，企鵝拿心情；都不會扣兔子的數值
   const duoReward = (key, coins, why) => { s.duoPaid = s.duoPaid || {}; if (s.duoPaid[key]) return; s.duoPaid[key] = 1;
@@ -975,7 +978,7 @@
     if (p.p && p.r > (m.r || 0)) return { st: "go", r: p.r, other: true };
     return { st: "go", r: Math.max(m.r || 0, p.r || 0) + 1 }; };
   function duoCheck() { // 每次同步後看有沒有新的結果
-    gardenApply(); duelCheck();
+    gardenApply(); duelCheck(); try { storyCheck(); } catch {}
     const x = rpsState(); if (x.st === "done" && s.rpsSeen !== x.r) { s.rpsSeen = x.r; const w = BEATS[x.m] === x.p ? 1 : x.m === x.p ? 0 : -1; s.rpsT = s.rpsT || { w: 0, l: 0, d: 0 }; s.rpsT[w > 0 ? "w" : w < 0 ? "l" : "d"]++;
       toast("猜拳：你出" + DUO_P[x.m].split(" ")[1] + "，對方出" + DUO_P[x.p].split(" ")[1] + "，" + (w > 0 ? "你贏了" : w < 0 ? "你輸了" : "平手")); const d = dayKey(), rd = s.rpsDay && s.rpsDay.d === d ? s.rpsDay.n : 0; if (w > 0 && rd < 3) { s.rpsDay = { d, n: rd + 1 }; duoReward("rps" + d + "-" + rd, 2, "猜拳贏了"); } }
     const q = myP().quiz, pq = pP().quiz; if (q && pq && q.d === dayKey() && pq.d === q.d && q.a === pq.a) duoReward("quiz" + q.d, 3, "默契題選一樣");
@@ -986,6 +989,9 @@
     if (coopN(s.who) >= 2 && (pP().coop || {}).d === dayKey() && pP().coop.n >= 2) duoReward("coop" + dayKey(), 10, "一起的任務完成了");
   }
   const duoAct = {
+    story(v) { const [k, i] = String(v).split(":").map(Number); if (!(k >= 1 && k <= storyOpenN()) || !(i === 0 || i === 1)) return; const m = myP(); m.story = m.story || {};
+      if (m.story[k] != null) { toast("這段已經選過了"); return; } m.story[k] = i; s.storyOpen = k; SFX.note(); try { storyCheck(); } catch {} save(); build(); sync(); },
+    storyopen(v) { const k = Number(v); if (k >= 1 && k <= storyOpenN()) { s.storyOpen = k; save(); build(); setTimeout(() => { const e = document.querySelector(".card.story"); if (e) e.scrollIntoView({ block: "start" }); }, 50); } },
     rps(v) { if (!DUO_P[v]) return; const x = rpsState(); if (x.st === "wait") { toast("等對方出拳"); return; } const r = x.st === "done" ? x.r + 1 : x.r;
       myP().rps = { r, p: v }; toast("你出了" + DUO_P[v].split(" ")[1]); SFX.note(); save(); build(); sync(); },
     quiz(v) { const d = dayKey(); if (myP().quiz && myP().quiz.d === d) { toast("今天已經選過了"); return; } myP().quiz = { d, a: Number(v) }; SFX.note(); save(); build(); sync(); },
@@ -1044,7 +1050,7 @@
     const lb = '<div class="card"><h2>兩人紀錄</h2><table style="width:100%;font-size:14px;border-collapse:collapse"><tr><th style="text-align:left">遊戲</th><th>' + NAME[s.who] + '（你）</th><th>' + pw + '</th></tr>' +
       BESTS.map(([kk, n, dir]) => { const a = mb[kk] || 0, b = pb[kk] || 0, aw = a && (!b || (dir > 0 ? a > b : a < b)), bw = b && (!a || (dir > 0 ? b > a : b < a));
         return '<tr><td>' + n + '</td><td style="text-align:center">' + (a || "–") + (aw ? " 👑" : "") + '</td><td style="text-align:center">' + (b || "–") + (bw ? " 👑" : "") + '</td></tr>'; }).join("") + '</table></div>';
-    return '<div style="height:10px"></div>' + duelHTML() + gardenHTML() + rps + quiz + mw + box + race + hide + coop + lb;
+    return '<div style="height:10px"></div>' + storyHTML() + duelHTML() + gardenHTML() + rps + quiz + mw + box + race + hide + coop + lb;
   }
   // ── 第三批：接力畫畫、一起種紅蘿蔔、翻牌對決、兔子長成不同樣子、牙齒、徽章
   const GI = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/gen-";
@@ -1285,7 +1291,7 @@
     { k: "farm", n: "紅蘿蔔田", box: [7, 7, 38, 19], go: ["duo", "一起種紅蘿蔔"] },
     { k: "park", n: "遊樂場", box: [56, 6, 38, 19], go: ["game", ""] },
     { k: "shop", n: "雜貨店", box: [6, 30, 24, 20], go: ["pet", "背包和商店"], rabbit: true },
-    { k: "plaza", n: "廣場", box: [36, 33, 28, 23], go: ["duo", ""] },
+    { k: "plaza", n: "廣場", box: [36, 33, 28, 23], go: ["duo", "連載故事"] },
     { k: "dentist", n: "牙醫診所", box: [71, 28, 23, 21], go: ["pet", "牙齒和長大"], rabbit: true },
     { k: "post", n: "郵局", box: [12, 54, 25, 20], go: ["duo", "耶誕交換禮物|語音留言"] },
     { k: "house", n: "小屋空地", box: [59, 58, 35, 19], lock: "一起蓋小屋，快開放了" },
@@ -1297,7 +1303,7 @@
       if (k === "post") return giftNew() || vNew();
       if (k === "farm") return garden().some(p => p && p.n >= GRIPE) || (!R() && garden().some(p => p && now() - (p.w || p.t || 0) >= HR));
       if (k === "dentist") return R() && (s.teeth ?? 4) <= 1;
-      if (k === "plaza") return duelState().st === "invited";
+      if (k === "plaza") return duelState().st === "invited" || storyNeed();
     } catch {}
     return false;
   }
@@ -1317,6 +1323,72 @@
   document.addEventListener("click", e => { const b = e.target.closest("[data-town]"); if (b) townGo(b.dataset.town); });
   function townDots() { document.querySelectorAll("[data-tdot]").forEach(b => { b.style.display = townDot(b.dataset.tdot) ? "inline" : "none"; }); }
   setInterval(() => { if (!document.hidden && s.tab === "duo") townDots(); }, 3000);
+  // ── 連載故事：每週開放一章，兔子和企鵝各選一次，兩邊都選了才看到這章的結局 ──
+  // 選擇存在 play.story（{章: 選項}），跟著同步傳給對方；第 8 章的結局看兩個人一路上選了幾次勇敢、幾次溫柔
+  const STORY_START = Date.UTC(2026, 11, 23, 16); // 台北 12/24 00:00 開放第 1 章，之後每 7 天一章
+  const STORY = [
+    { t: "雪地裡的地圖", intro: "耶誕夜，郵局門口的紅色信箱「咚」地響了一聲。{R}和{P}打開一看，裡面躺著一張舊地圖，地圖盡頭畫著一顆星星，旁邊寫著：「在北極光下許願，願望就會成真。」",
+      r: ["{R}要怎麼處理這張地圖？", [["馬上出發！", "{R}把地圖塞進背包，蹦蹦跳跳就往門外衝。", "b"], ["先準備好再走", "{R}帶上圍巾、紅蘿蔔餅乾和小手電筒，背包塞得鼓鼓的。", "k"]]],
+      p: ["{P}要帶什麼？", [["帶一個指南針", "{P}翻出爺爺留下的舊指南針，指針穩穩指向北方。", "b"], ["帶一壺熱可可", "{P}裝了一大壺熱可可，說冷的時候一人一口。", "k"]]],
+      end: "兩個小傢伙手牽著翅膀，踏上了找星星的路。" },
+    { t: "結冰的河", intro: "走了半天，他們來到一條結冰的大河。冰面閃閃發亮，可是中間有幾道細細的裂縫，河對岸就是地圖上的森林。",
+      r: ["{R}想怎麼過河？", [["直接跳過裂縫", "{R}助跑、起跳，「啪」地落在對岸，耳朵還抖了兩下。", "b"], ["繞遠路找橋", "{R}沿著河岸走，找到一座蓋滿雪的小木橋。", "k"]]],
+      p: ["{P}呢？", [["用肚子滑過去", "{P}趴下來「咻——」地滑過冰面，一路滑到{R}腳邊。", "b"], ["牽著{R}慢慢走", "{P}伸出翅膀，牽著{R}一步一步慢慢走。", "k"]]],
+      end: "過了河，森林裡傳來沙沙的聲音，好像有誰在偷看他們。" },
+    { t: "森林裡的小狐狸", intro: "大樹後面躲著一隻小狐狸，尾巴抖個不停。牠說找不到媽媽了，肚子也好餓。",
+      r: ["{R}要怎麼幫小狐狸？", [["分牠紅蘿蔔餅乾", "{R}把最大塊的餅乾給小狐狸，小狐狸吃得滿嘴都是屑屑。", "k"], ["一起大聲喊媽媽", "{R}跳上樹樁，用最大的聲音喊：「狐狸媽媽——」", "b"]]],
+      p: ["{P}要怎麼幫忙？", [["爬上高處找", "{P}搖搖晃晃爬上大石頭，遠遠看到一條橘色的尾巴。", "b"], ["陪小狐狸說話", "{P}坐在小狐狸旁邊講笑話，小狐狸終於笑了。", "k"]]],
+      end: "狐狸媽媽找來了，送給他們一顆會發光的松果：「迷路的時候，它會幫你們照亮路。」" },
+    { t: "暴風雪的夜晚", intro: "天黑了，突然颳起好大的暴風雪，什麼都看不清楚。{R}的耳朵被吹得東倒西歪，{P}的眼睛也睜不開。",
+      r: ["{R}想怎麼辦？", [["挖一個雪洞躲進去", "{R}拚命挖、拚命挖，挖出一個剛好擠得下兩個的雪洞。", "b"], ["拿出發光松果", "{R}拿出松果，暖暖的光照亮了大樹下的一個樹洞。", "k"]]],
+      p: ["躲好以後，{P}要做什麼？", [["講鬼故事", "{P}壓低聲音講鬼故事，結果自己先嚇到，鑽進{R}懷裡。", "b"], ["抱著{R}睡覺", "{P}把{R}抱得緊緊的，說：「有我在，不會冷。」", "k"]]],
+      end: "外面風雪呼呼地吹，洞裡卻暖暖的。兩個靠在一起，一覺睡到天亮。" },
+    { t: "會唱歌的燈塔", intro: "雪停了，他們走到海邊，看到一座紅白條紋的燈塔。燈塔裡傳出好聽的歌聲，可是門鎖著，鎖上刻著：「唱出最喜歡的人的名字，門就會開。」",
+      r: ["{R}要怎麼唱？", [["大聲唱出{P}的名字", "{R}紅著臉，用最大的聲音唱出{P}的名字。", "b"], ["小聲哼一首歌", "{R}小小聲哼著兩個人常聽的那首歌，最後輕輕唱出{P}的名字。", "k"]]],
+      p: ["輪到{P}了", [["邊唱邊跳企鵝舞", "{P}一邊唱{R}的名字，一邊扭來扭去跳企鵝舞。", "b"], ["看著{R}慢慢唱", "{P}看著{R}，慢慢唱出{R}的名字。", "k"]]],
+      end: "「喀」一聲，門開了。燈塔頂端的燈照向北方，一路照到遠遠的冰山。" },
+    { t: "冰洞裡的寶藏", intro: "冰山下有一個藍色冰洞，裡面滿滿都是閃閃發亮的水晶。中間放著一個小木箱，旁邊有張紙條：「只能拿走一樣。」",
+      r: ["{R}想拿什麼？", [["打開木箱看看", "{R}打開木箱，裡面是一張畫著北極光的車票。", "b"], ["拿一顆小水晶就好", "{R}挑了一顆愛心形狀的小水晶，說要送給{P}。", "k"]]],
+      p: ["{P}要怎麼做？", [["把木箱抱走", "{P}吃力地抱起木箱，結果發現它其實是一台小雪橇。", "b"], ["留下紙條道謝", "{P}在紙條背面畫了一個笑臉，寫上「謝謝」。", "k"]]],
+      end: "冰洞深處傳來「嗚——」的聲音，好像有誰在哭。" },
+    { t: "迷路的鯨魚", intro: "冰洞的另一頭通到海灘，一隻鯨魚寶寶被困在淺灘上，游不回大海，眼淚一顆一顆掉下來。",
+      r: ["{R}要怎麼幫鯨魚寶寶？", [["用力推牠回海裡", "{R}卯足全力推、推、推，鯨魚寶寶終於動了一點點。", "b"], ["一直幫牠潑水", "{R}用小手捧海水，一直幫鯨魚寶寶潑水，不讓牠太乾。", "k"]]],
+      p: ["{P}要怎麼幫忙？", [["游去找鯨魚媽媽", "{P}「撲通」跳進海裡，游得飛快去找鯨魚媽媽。", "b"], ["唱歌安慰牠", "{P}坐在鯨魚寶寶旁邊唱歌，牠慢慢不哭了。", "k"]]],
+      end: "漲潮了，鯨魚媽媽也來了。鯨魚寶寶噴出一道水柱說謝謝，還載他們到最北邊的小山丘。" },
+    { t: "北極光下的願望", intro: "小山丘上，天空慢慢亮起綠色和粉紅色的北極光，一顆好亮的流星劃過天空。這就是地圖上的那顆星星。",
+      r: ["{R}要許什麼願望？", [["一起去更多地方", "{R}閉上眼睛：「希望以後還能跟{P}一起去好多好多地方。」", "b"], ["每天都在一起", "{R}閉上眼睛：「希望每天都能跟{P}在一起。」", "k"]]],
+      p: ["{P}許了什麼願望？", [["一直保護{R}", "{P}小聲說：「希望我可以一直保護{R}。」", "b"], ["讓{R}每天都開心", "{P}小聲說：「希望{R}每天都笑得很開心。」", "k"]]],
+      end: "", ends: { b: "勇敢的結局：流星眨了眨眼，地圖背面慢慢浮現一張新的地圖。原來冒險還沒結束，下一次，又要去哪裡呢？",
+        k: "溫柔的結局：流星輕輕落下，變成兩顆一模一樣的小星星，一顆掛在{R}的耳朵上，一顆掛在{P}的胸前。從此不管走到哪裡，抬頭都能看到彼此。" } },
+  ];
+  const storyOpenN = () => Math.max(0, Math.min(STORY.length, Math.floor((now() - STORY_START) / (7 * DAYMS)) + 1));
+  const storyPicks = () => { const m = myP().story || {}, p = pP().story || {}; return R() ? { r: m, p } : { r: p, p: m }; };
+  const stx = t => esc(t).replace(/\{R\}/g, esc(NAME.rabbit)).replace(/\{P\}/g, esc(NAME.penguin));
+  const storyNeed = () => { const n = storyOpenN(); if (!n) return false; const mine = myP().story || {}; for (let k = 1; k <= n; k++) if (mine[k] == null) return true; return false; };
+  function storyCheck() { const n = storyOpenN(), x = storyPicks(); s.storyPaid = s.storyPaid || {};
+    for (let k = 1; k <= n; k++) if (x.r[k] != null && x.p[k] != null && !s.storyPaid[k]) { s.storyPaid[k] = 1; duoReward("story" + k, 6, "一起讀完第 " + k + " 章"); } }
+  function storyEnding() { const x = storyPicks(); let b = 0, k = 0;
+    STORY.forEach((c, i) => { const ri = x.r[i + 1], pi = x.p[i + 1]; if (ri != null) (c.r[1][ri][2] === "b" ? b++ : k++); if (pi != null) (c.p[1][pi][2] === "b" ? b++ : k++); });
+    return b >= k ? "b" : "k"; }
+  function storyChapterHTML(k) { const c = STORY[k - 1], x = storyPicks(), ri = x.r[k], pi = x.p[k], meQ = R() ? "r" : "p";
+    const part = (side, idx) => { const q = c[side], mine = side === meQ, who = side === "r" ? NAME.rabbit : NAME.penguin;
+      if (idx != null) return '<p class="sline">✦ ' + stx(q[1][idx][1]) + '</p>';
+      if (mine) return '<div class="small" style="margin:6px 0 4px"><b>' + stx(q[0]) + '</b></div><div class="row" style="margin:0 0 6px">' + q[1].map((o, i) => '<button data-duo="story" data-v="' + k + ':' + i + '">' + stx(o[0]) + '</button>').join("") + '</div>';
+      return '<p class="small" style="margin:6px 0">等' + esc(who) + '選：' + stx(q[0]) + '</p>'; };
+    let h = '<img class="simg" src="' + GI + 'story-' + k + '" alt="第 ' + k + ' 章插圖" loading="lazy"><p class="stext">' + stx(c.intro) + '</p>' + part("r", ri) + part("p", pi);
+    if (ri != null && pi != null) h += '<p class="stext"><b>' + stx(c.ends ? c.ends[storyEnding()] : c.end) + '</b></p>';
+    return h; }
+  function storyHTML() { const n = storyOpenN(); if (!n) return '';
+    const x = storyPicks(), done = k => x.r[k] != null && x.p[k] != null;
+    let cur = n; for (let k = 1; k <= n; k++) if (!done(k)) { cur = k; break; }
+    const open = s.storyOpen && s.storyOpen <= n ? s.storyOpen : cur;
+    const next = n < STORY.length ? new Date(STORY_START + n * 7 * DAYMS + 8 * HR) : null; // 用台北日期顯示
+    let h = '<div class="card story"><h2>📖 連載故事 · 第 ' + open + ' 章「' + STORY[open - 1].t + '」</h2>' + storyChapterHTML(open);
+    h += '<div class="chips" style="margin-top:8px">' + STORY.map((c, i) => { const k = i + 1, on = k <= n;
+      return '<button ' + (on ? 'data-duo="storyopen" data-v="' + k + '"' : 'disabled') + (k === open ? ' class="sel"' : '') + '>' + (on ? (done(k) ? "✓ " : "") + k : "🔒 " + k) + '</button>'; }).join("") + '</div>';
+    h += '<p class="small" style="margin:6px 0 0">' + (R() ? "兔子選第一段，企鵝選第二段，" : "兔子選第一段，你選第二段，") + '兩邊都選了才看得到結局，一起讀完一章兩邊都有獎勵。' +
+      (next ? '第 ' + (n + 1) + ' 章 ' + (next.getUTCMonth() + 1) + '/' + next.getUTCDate() + ' 開放。' : '故事全部開放了。') + '</p></div>';
+    return h; }
   const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
   function diaryHTML() {
     const keys = Object.keys(s.days).sort().reverse().slice(0, 14); if (!keys.length) return '<p class="small">還沒有紀錄。</p>';

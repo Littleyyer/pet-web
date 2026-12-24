@@ -418,7 +418,7 @@
   }
   // Gemini 生的明信片風景存在後台資料庫；打開大張明信片才載入（一張約 0.8MB），小格子維持顏色
   const GEN = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/gen-pc-";
-  const GENPC = { 0: "penguinhome", 5: "onsen", 6: "flowers", 7: "orchard", 8: "nightmarket", 9: "rice", 10: "park", 11: "aquarium", 12: "harbor", 13: "desert", 14: "balloon", 15: "volcano", 17: "aurora", 18: "moon", 19: "rainbow", 20: "castle" };
+  const GENPC = { 0: "penguinhome", 5: "onsen", 6: "flowers", 7: "orchard", 8: "nightmarket2", 9: "rice", 10: "park", 11: "aquarium", 12: "harbor", 13: "desert", 14: "balloon", 15: "volcano", 17: "aurora", 18: "moon", 19: "rainbow", 20: "castle" };
   const pcBg = (p, big) => { const g = big && GENPC[PLACES.indexOf(p)]; return g ? ' style="background:url(' + GEN + g + ') center/cover no-repeat, ' + p[2] + '"' : p[2].startsWith("linear") ? ' style="background:' + p[2] + '"' : ''; };
   const pcCls = p => p[2].startsWith("linear") ? "" : " room-" + p[2];
   const bigCard = n => { const p = PLACES[n]; if (!p) return ""; const hug = n === 0 && GENPC[0]; return '<div class="bigpc' + pcCls(p) + '"' + pcBg(p, true) + '><div class="em">' + p[1] + '</div>' + (hug ? '' : '<img src="' + FR + (n === 0 ? "wave-2" : "sit") + '.png" alt="">') +
@@ -897,6 +897,9 @@
 
   // ── 一起玩：兩邊各自把自己的進度放在 play 裡傳給對方，對方的在 s.partner.play
   const DUO_P = { r: "✊ 石頭", p: "✋ 布", s: "✌️ 剪刀" };
+  const DUO_IMG = { r: "rps-rock-c", p: "rps-paper-c", s: "rps-scissors-c" }, MW_IMG = ["mw-sun-c", "mw-cloud-c", "mw-rain-c", "mw-storm-c", "mw-rainbow-c", "mw-sleepy-c"], SPOT_IMG = ["spot-bush-c", "box", "spot-tree-c", "spot-blanket-c"];
+  const duoPic = (n, px) => n === "box" ? art("box", px) : gimg(n, px);
+  const lbl = (pic, txt) => duoPic(pic, 28) + " " + txt.split(" ").slice(1).join(" ");
   const BEATS = { r: "s", p: "r", s: "p" };
   const MW = ["☀️ 晴天", "⛅ 普普", "🌧️ 下雨", "⛈️ 打雷", "🌈 超開心", "😴 好累"];
   const SPOTS = ["🌿 草叢", "📦 紙箱", "🌳 大樹後", "🛏️ 被子裡"];
@@ -949,7 +952,7 @@
     quiz(v) { const d = dayKey(); if (myP().quiz && myP().quiz.d === d) { toast("今天已經選過了"); return; } myP().quiz = { d, a: Number(v) }; SFX.note(); save(); build(); sync(); },
     mw(v) { myP().mw = { w: Number(v), at: now() }; toast("心情天氣：" + MW[v]); SFX.note(); save(); build(); sync(); },
     box() { const t = Math.max((myP().box || {}).k || 0, (pP().box || {}).k || 0), mine = (t % 2 === 0) === R(); if (!mine) { toast("寶箱在對方那邊"); return; }
-      myP().box = { k: t + 1 }; toast((t + 1) % BOX_N === 0 ? "最後一傳，寶箱打開了！" : "放了一顆寶石進去，傳給" + NAME[OTHER[s.who]]); fx("💎"); SFX.heart(); save(); build(); sync(); },
+      myP().box = { k: t + 1 }; toast((t + 1) % BOX_N === 0 ? "最後一傳，寶箱打開了！" : "放了一顆寶石進去，傳給" + NAME[OTHER[s.who]]); fx("💖"); SFX.heart(); save(); build(); sync(); },
     hide(v) { if (!R()) return; const h = myP().hide, k = pP().seek; if (h && h.s != null && !(k && k.r === h.r)) { toast("企鵝還沒找"); return; } myP().hide = { r: ((h && h.r) || 0) + 1, s: Number(v) }; toast("藏在" + SPOTS[v].split(" ")[1]); SFX.note(); save(); build(); sync(); },
     seek(v) { if (R()) return; const h = pP().hide; if (!h || h.s == null) { toast("兔子還沒藏好"); return; } if ((myP().seek || {}).r === h.r) { toast("這一輪找過了"); return; }
       myP().seek = { r: h.r, g: Number(v) }; SFX.note(); save(); build(); sync(); },
@@ -967,20 +970,20 @@
     // 猜拳
     const x = rpsState(), t = s.rpsT || { w: 0, l: 0, d: 0 };
     const rps = '<div class="card"><h2>猜拳對決 · 第 ' + x.r + ' 局</h2><div class="small" style="margin-bottom:6px">' + live + '</div>' +
-      (x.st === "done" ? '<div style="font-size:18px;margin:6px 0">你 ' + DUO_P[x.m] + '　vs　' + pw + ' ' + DUO_P[x.p] + '<br><b>' + (BEATS[x.m] === x.p ? "你贏了 🎉" : x.m === x.p ? "平手" : "你輸了") + '</b></div><div class="small">出下一拳就開始下一局</div>' :
+      (x.st === "done" ? '<div style="font-size:18px;margin:6px 0">你 ' + duoPic(DUO_IMG[x.m], 40) + '　vs　' + pw + ' ' + duoPic(DUO_IMG[x.p], 40) + '<br><b>' + (BEATS[x.m] === x.p ? "你贏了 🎉" : x.m === x.p ? "平手" : "你輸了") + '</b></div><div class="small">出下一拳就開始下一局</div>' :
        x.st === "wait" ? '<div style="margin:6px 0">你出了 ' + DUO_P[x.m] + '，等' + pw + '出拳…</div>' : '<div style="margin:6px 0">' + (x.other ? pw + '已經出好了，換你' : '先出拳，對方出了就揭曉') + '</div>') +
-      '<div class="row">' + Object.entries(DUO_P).map(([k, v]) => '<button data-duo="rps" data-v="' + k + '"' + (x.st === "wait" ? " disabled" : "") + '>' + v + '</button>').join("") + '</div>' +
+      '<div class="row">' + Object.entries(DUO_P).map(([k, v]) => '<button data-duo="rps" data-v="' + k + '"' + (x.st === "wait" ? " disabled" : "") + '>' + lbl(DUO_IMG[k], v) + '</button>').join("") + '</div>' +
       '<div class="small">戰績：贏 ' + t.w + '、輸 ' + t.l + '、平手 ' + t.d + (R() ? '。贏了拿 2 幣，一天最多 3 次' : '。贏了心情 +1，一天最多 3 次') + '</div></div>';
     // 默契題
     const [qq, qo] = todayQ(), mq = m.quiz && m.quiz.d === d ? m.quiz : null, pq = P.quiz && P.quiz.d === d ? P.quiz : null;
     const quiz = '<div class="card"><h2>今天的默契題</h2><div style="margin-bottom:6px"><b>' + qq + '</b></div><div class="grid">' + qo.map((o, i) => '<button data-duo="quiz" data-v="' + i + '"' + (mq ? (mq.a === i ? ' class="sel"' : ' disabled') : '') + '>' + o + '</button>').join("") + '</div>' +
       '<div class="small" style="margin-top:6px">' + (!mq ? "選一個，兩人選一樣就有獎勵" : !pq ? "你選了「" + qo[mq.a] + "」，等" + pw + "回答" : pq.a === mq.a ? "兩個都選「" + qo[mq.a] + "」，好有默契 💞" : pw + "選了「" + qo[pq.a] + "」，明天再試") + '</div></div>';
     // 心情天氣
-    const mw = '<div class="card"><h2>心情天氣</h2><div class="small" style="margin-bottom:6px">' + (P.mw ? pw + '現在的心情：<b>' + MW[P.mw.w] + '</b>，' + ago(P.mw.at) : pw + '還沒說今天的心情') + '</div><div class="grid">' +
-      MW.map((w, i) => '<button data-duo="mw" data-v="' + i + '"' + (m.mw && m.mw.w === i ? ' class="sel"' : '') + '>' + w + '</button>').join("") + '</div></div>';
+    const mw = '<div class="card"><h2>心情天氣</h2><div class="small" style="margin-bottom:6px">' + (P.mw ? pw + '現在的心情：' + duoPic(MW_IMG[P.mw.w], 30) + ' <b>' + MW[P.mw.w].split(" ")[1] + '</b>，' + ago(P.mw.at) : pw + '還沒說今天的心情') + '</div><div class="grid">' +
+      MW.map((w, i) => '<button data-duo="mw" data-v="' + i + '"' + (m.mw && m.mw.w === i ? ' class="sel"' : '') + '>' + lbl(MW_IMG[i], w) + '</button>').join("") + '</div></div>';
     // 寶箱
     const tb = Math.max((m.box || {}).k || 0, (P.box || {}).k || 0), mine = (tb % 2 === 0) === R(), gem = tb % BOX_N;
-    const box = '<div class="card"><h2>寶箱傳遞</h2><div style="font-size:30px;letter-spacing:4px">' + "💎".repeat(gem) + "◽".repeat(BOX_N - gem) + '</div><div class="small" style="margin:6px 0">' +
+    const box = '<div class="card"><h2>寶箱傳遞</h2><div style="display:flex;gap:6px;align-items:center">' + Array.from({ length: BOX_N }, (_, i) => '<span style="opacity:' + (i < gem ? 1 : 0.18) + '">' + gimg("gem-c", 34) + '</span>').join("") + '</div><div class="small" style="margin:6px 0">' +
       (mine ? '寶箱在你這裡，放一顆寶石再傳給' + pw : '寶箱在' + pw + '那邊，等對方傳回來') + '。傳滿 ' + BOX_N + ' 次就打開，' + (R() ? '兔子拿 8 幣' : '企鵝心情 +1') + '（一天最多 2 次）。已經打開 ' + Math.floor(tb / BOX_N) + ' 次。</div>' +
       '<div class="row" style="margin-bottom:0"><button data-duo="box"' + (mine ? '' : ' disabled') + '>放寶石、傳過去</button></div></div>';
     // 賽跑
@@ -992,7 +995,7 @@
     const hide = '<div class="card"><h2>兔子捉迷藏</h2><div class="small" style="margin-bottom:6px">' + (R()
         ? (!h ? "選一個地方藏起來，企鵝來找" : done ? (h.s === k.g ? "企鵝在" + SPOTS[h.s].split(" ")[1] + "找到你了！再藏一次？" : "企鵝找" + SPOTS[k.g].split(" ")[1] + "，沒找到你 🎉 再藏一次？") : "你藏在" + SPOTS[h.s].split(" ")[1] + "，等企鵝來找")
         : (!h ? "等兔子藏好" : done ? (h.s === k.g ? "找到了！兔子在" + SPOTS[h.s].split(" ")[1] : "沒找到，兔子在" + SPOTS[h.s].split(" ")[1]) + "，等兔子再藏" : "兔子藏好了，猜牠在哪裡")) + '</div><div class="grid">' +
-      SPOTS.map((p, i) => '<button data-duo="' + (R() ? "hide" : "seek") + '" data-v="' + i + '"' + ((R() ? (h && !done) : (!h || done)) ? ' disabled' : '') + '>' + p + '</button>').join("") + '</div></div>';
+      SPOTS.map((p, i) => '<button data-duo="' + (R() ? "hide" : "seek") + '" data-v="' + i + '"' + ((R() ? (h && !done) : (!h || done)) ? ' disabled' : '') + '>' + lbl(SPOT_IMG[i], p) + '</button>').join("") + '</div></div>';
     // 一起的任務
     const pc = P.coop && P.coop.d === d ? P.coop.n : 0, mn = coopN(s.who);
     const coop = '<div class="card"><h2>今天一起的任務</h2><div class="mis">' + COOP[s.who].map(([kk, n, w]) => { const c = Math.min(n, ((s.days[d] || {})[kk]) || 0); return '<div><span>' + (c >= n ? "✓ " : "○ ") + w + '</span><span>' + c + '/' + n + '</span></div>'; }).join("") +
@@ -1126,7 +1129,7 @@
 
   // 牙齒：甜的吃多、兩天沒刷牙就變差；只是好玩，不會影響健康
   function sweetBite() { if (!R()) return; s.sweet = (s.sweet || 0) + 1; if (s.sweet >= 3) { s.sweet = 0; s.teeth = Math.max(0, (s.teeth ?? 4) - 1); if (s.teeth <= 1) setTimeout(() => toast(nm() + "牙齒痛，刷牙或看牙醫就好了"), 1800); } }
-  function teethTick() { if (!R() || !s.alive || away()) return; const last = s.teethAt || s.born || now(), n = Math.floor((now() - last) / (2 * DAYMS));
+  function teethTick() { if (!R() || !s.alive || away()) return; if (!s.teethAt) { s.teethAt = now(); save(); return; } const last = s.teethAt, n = Math.floor((now() - last) / (2 * DAYMS));
     if (n > 0) { s.teeth = Math.max(0, (s.teeth ?? 4) - n); s.teethAt = last + n * 2 * DAYMS; save(); } }
   const teethAct = {
     brush() { if (!careOK()) return; if (now() - (s.brushAt || 0) < 4 * HR) { toast("剛刷過，4 小時後再刷"); return; }
@@ -1135,7 +1138,7 @@
     dentist() { if (!careOK()) return; if ((s.teeth ?? 4) >= 4) { toast("牙齒很健康，不用看牙醫"); return; } if (!pay(10)) return;
       s.teeth = 4; s.teethAt = now(); s.dentN = (s.dentN || 0) + 1; add("dentist"); playAnim(ACTS[10].frames, 500, 4000, true); say("牙醫兔幫我看好了"); toast("看完牙醫，牙齒變健康了"); SFX.win(); save(); refresh(); sync(); },
   };
-  const teethHTML = () => { const t = s.teeth ?? 4; return '<div class="card"><h2>牙齒和長大</h2><div class="small">牙齒 ' + dots(t) + '　' + (t <= 1 ? "牙齒痛，要刷牙或看牙醫" : t <= 2 ? "該刷牙了" : "很乾淨") + '。甜的吃多、兩天沒刷牙會變差，只是好玩，不會影響健康。</div>' +
+  const teethHTML = () => { const t = s.teeth ?? 4; return '<div class="card"><h2>牙齒和長大</h2><div class="small">牙齒 <b style="color:#4aa3df;letter-spacing:2px">' + "●".repeat(t) + '</b><b style="color:#888;letter-spacing:2px">' + "○".repeat(4 - t) + '</b>　' + (t <= 1 ? "牙齒痛，要刷牙或看牙醫" : t <= 2 ? "該刷牙了" : "很乾淨") + '。甜的吃多、兩天沒刷牙會變差，只是好玩，不會影響健康。</div>' +
     '<div class="row"><button data-teeth="brush">' + gimg("toothbrush-c", 22) + ' 刷牙</button><button data-teeth="dentist">看牙醫（10 幣）</button></div>' +
     '<div class="small" id="forminfo" style="margin-top:6px">' + formInfo() + '</div></div>'; };
   const formInfo = () => { if (!R()) return ""; if (s.form) return '長成了 <b>' + FORMS[s.form][0] + '</b>（' + FORMS[s.form][1] + '）。' + gimg("rabbit-" + s.form + "-c", 44);

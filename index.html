@@ -201,6 +201,15 @@
   .vbox button.primary { border-color:var(--accent); color:var(--accent); font-weight:700; }
   .vrow { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:14px; }
   .vrow button { flex:none; padding:6px 12px; }
+  .chatc button.primary { border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .chatlog { max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+  .cl { display:flex; } .cl.me { justify-content:flex-end; }
+  .cl span { max-width:80%; padding:8px 12px; border-radius:16px; font-size:15px; line-height:1.4; white-space:pre-wrap; -webkit-user-select:text; user-select:text; }
+  .cl.me span { background:#3a2a30; color:var(--fg); border-bottom-right-radius:4px; }
+  .cl.pet span { background:#1d1d22; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .chatin { display:flex; gap:8px; } .chatin input { flex:1; min-width:0; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#0c0c0e; color:var(--fg); font-size:16px; -webkit-user-select:text; user-select:text; }
+  .chatin button { flex:none; padding:8px 16px; }
+  .linkish { background:none; border:none; color:var(--dim); font-size:13px; padding:4px 8px; }
 </style>
 </head>
 <body>
@@ -1214,7 +1223,7 @@
       '<div class="small" style="margin:2px 2px 0" id="bites"></div>' +
       '<div class="row"><button data-act="feed" id="feedbtn">餵飯</button><button data-act="pet" id="petbtn">摸摸</button><button data-act="heart">送愛心</button><button data-act="poke">戳一下</button></div>' +
       (R() ? '<div class="row row2"><button data-act="clean" id="cleanbtn">清便便</button><button data-act="bath" id="bathbtn">洗澡</button><button data-act="medicine" id="medbtn">吃藥</button><button data-act="away" id="awaybtn">出遠門</button></div>' +
-        '<div id="evcard"></div>' + teethHTML() +
+        '<div id="chatbox"></div><div id="evcard"></div>' + teethHTML() +
         '<div class="card"><h2>出門</h2><div class="row" style="margin-top:0"><button data-act="visit" id="visitbtn">去企鵝家玩<small>2 小時，帶回合照明信片</small></button></div>' +
           '<div class="trip">' + Object.entries(ADV).map(([k, a]) => '<button data-adv="' + k + '">' + a[0] + '<small>' + (a[1] / HR) + ' 小時</small></button>').join("") + '</div>' +
           '<p class="small" id="outinfo" style="margin:8px 0 0"></p></div>' +
@@ -1260,7 +1269,7 @@
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
     lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
     html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🤝", "一起玩"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
-    app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); } catch {}
+    app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); ch.shown = ""; chatRender(); } catch {}
     refresh();
   }
   const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
@@ -1574,6 +1583,48 @@
   setInterval(() => { if (!document.hidden && !vc.rec) voiceList(); }, 30000);
   setInterval(() => { if (!document.hidden && s.tab === "duo" && !vc.rec) voiceList(); }, 6000);
   setTimeout(voiceList, 2000);
+  // ── 跟兔子聊天：兔子用 Gemini 回話，記得最近的對話；一天最多 100 句，後台管上限 ──
+  const ch = { lines: null, left: null, limit: 100, busy: false, draft: "", msg: "", shown: "", open: false };
+  async function chatLoad() {
+    if (!PAIR || !R()) return;
+    try { const r = await fetch(TALK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, chat: { op: "list" } }) }).then(x => x.json());
+      if (r.lines) { ch.lines = r.lines; ch.left = r.left; ch.limit = r.limit || 100; } } catch {}
+    chatRender();
+  }
+  function chatHTML() {
+    if (!PAIR || !R() || !s.alive) return "";
+    const nm = esc(s.name || "兔子"), lines = (ch.lines || []).slice(ch.open ? -30 : -4);
+    let h = '<div class="card chatc"><h2>💬 跟' + nm + '說話</h2>';
+    h += '<div class="chatlog" id="chatlog">' + (lines.length ? lines.map(l => '<div class="cl ' + (l.role === "user" ? "me" : "pet") + '"><span>' + esc(l.text) + '</span></div>').join("") : '<div class="small">跟' + nm + '說說話吧，牠會記得最近聊過的事。</div>') +
+      (ch.busy ? '<div class="cl pet"><span>…</span></div>' : '') + '</div>';
+    if ((ch.lines || []).length > 4) h += '<div style="text-align:center;margin:-2px 0 6px"><button class="linkish" data-chat="more">' + (ch.open ? "收起來" : "看更多") + '</button></div>';
+    h += '<div class="chatin"><input id="chattext" type="text" maxlength="200" placeholder="想跟' + nm + '說什麼？" value="' + esc(ch.draft) + '" enterkeyhint="send"><button data-chat="send" class="primary"' + (ch.busy || ch.left === 0 ? " disabled" : "") + '>送出</button></div>';
+    if (ch.msg) h += '<p class="small" style="margin:8px 0 0;color:var(--accent)">' + esc(ch.msg) + '</p>';
+    if (ch.left != null) h += '<p class="small" style="margin:6px 0 0">今天還能聊 ' + ch.left + ' 句。</p>';
+    return h + '</div>';
+  }
+  function chatRender() {
+    const el = $("chatbox"); if (!el) return; if (document.activeElement && document.activeElement.id === "chattext" && !ch.force) return; ch.force = false;
+    const h = chatHTML(); if (h !== ch.shown) { ch.shown = h; el.innerHTML = h; const lg = $("chatlog"); if (lg) lg.scrollTop = lg.scrollHeight; }
+  }
+  // 今天發生的事，給兔子當話題（只有她自己的紀錄）
+  const chatCtx = () => { const d = s.days[dayKey()] || {}; return Object.keys(DAYWORD).filter(k => d[k]).map(k => DAYWORD[k] + d[k] + "次").join("、").slice(0, 200); };
+  async function chatSend() {
+    const inp = $("chattext"); const text = ((inp && inp.value) || ch.draft || "").trim(); if (!text || ch.busy) return;
+    ch.busy = true; ch.msg = ""; ch.draft = ""; ch.lines = [...(ch.lines || []), { role: "user", text, at: now() }]; ch.force = true; if (inp) inp.value = ""; chatRender();
+    try {
+      const r = await fetch(TALK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, chat: { op: "send", text, ctx: chatCtx() } }) }).then(x => x.json());
+      if (r.error) { ch.msg = r.error; if (r.left != null) ch.left = r.left; }
+      else { ch.lines = [...ch.lines, { role: "pet", text: r.reply, at: now() }]; ch.left = r.left; if (!r.failed) { s.joy = clamp(joy() + 0.25); s.jAt = now(); add("chat"); save(); } }
+    } catch { ch.msg = "沒連上，等一下再試"; }
+    ch.busy = false; ch.force = true; chatRender();
+    const i2 = $("chattext"); if (i2 && document.activeElement !== i2) {}
+  }
+  document.addEventListener("input", e => { if (e.target && e.target.id === "chattext") ch.draft = e.target.value; });
+  document.addEventListener("keydown", e => { if (e.target && e.target.id === "chattext" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); chatSend(); } });
+  document.addEventListener("focusout", e => { if (e.target && e.target.id === "chattext") setTimeout(chatRender, 80); });
+  document.addEventListener("click", e => { const b = e.target.closest("[data-chat]"); if (!b) return; if (b.dataset.chat === "send") chatSend(); else if (b.dataset.chat === "more") { ch.open = !ch.open; ch.force = true; chatRender(); } });
+  setTimeout(chatLoad, 2500);
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);

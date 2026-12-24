@@ -64,6 +64,13 @@
   button:active { transform:scale(.96); }
   button[disabled] { opacity:.35; }
   button.sel { border-color:var(--accent); color:var(--accent); }
+  .townmap { position:relative; border-radius:14px; overflow:hidden; }
+  .townmap img { display:block; width:100%; aspect-ratio:896/1200; background:#eee8dc; }
+  .tspot { position:absolute; background:none; border:none; padding:0; display:flex; align-items:flex-end; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .tspot span { background:rgba(255,255,255,.88); color:#3a2e22; font-size:12px; font-weight:600; border-radius:10px; padding:2px 7px; margin-bottom:4px; box-shadow:0 1px 3px rgba(0,0,0,.25); white-space:nowrap; }
+  .tspot:active span { transform:scale(.94); }
+  .tspot.locked span { background:rgba(60,60,60,.75); color:#eee; }
+  .tdot { color:#e5484d; font-size:11px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px; margin:10px 0; }
   .card h2 { font-size:13px; color:var(--dim); font-weight:500; margin:0 0 8px; }
   .partner { display:flex; gap:12px; align-items:center; }
@@ -1267,11 +1274,49 @@
         '<div class="row" style="margin-bottom:0"><button data-act="dates">存起來</button></div><p class="small" style="margin:8px 0 0">到了那天會有特別的畫面和禮物，企鵝那邊也看得到倒數。</p></div>' : '') +
       badgeHTML() + '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div>' +
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
-    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '"><div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
-    html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🤝", "一起玩"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
+    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '">' + (t === "duo" ? townHTML() : "") + '<div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
+    html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🗺️", "小鎮"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
     app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); ch.shown = ""; chatRender(); } catch {}
     refresh();
   }
+  // ── 兔子小鎮：一張手繪地圖當入口，點地點就到那個功能；還沒做好的地點先鎖著 ──
+  // 位置是地圖上的百分比：[左, 上, 寬, 高]
+  const TOWN = [
+    { k: "farm", n: "紅蘿蔔田", box: [7, 7, 38, 19], go: ["duo", "一起種紅蘿蔔"] },
+    { k: "park", n: "遊樂場", box: [56, 6, 38, 19], go: ["game", ""] },
+    { k: "shop", n: "雜貨店", box: [6, 30, 24, 20], go: ["pet", "背包和商店"], rabbit: true },
+    { k: "plaza", n: "廣場", box: [36, 33, 28, 23], go: ["duo", ""] },
+    { k: "dentist", n: "牙醫診所", box: [71, 28, 23, 21], go: ["pet", "牙齒和長大"], rabbit: true },
+    { k: "post", n: "郵局", box: [12, 54, 25, 20], go: ["duo", "耶誕交換禮物|語音留言"] },
+    { k: "house", n: "小屋空地", box: [59, 58, 35, 19], lock: "一起蓋小屋，快開放了" },
+    { k: "beach", n: "海邊", box: [5, 80, 91, 17], lock: "釣魚和料理，快開放了" },
+  ];
+  // 地點上的小紅點：有事等你
+  function townDot(k) {
+    try {
+      if (k === "post") return giftNew() || vNew();
+      if (k === "farm") return garden().some(p => p && p.n >= GRIPE) || (!R() && garden().some(p => p && now() - (p.w || p.t || 0) >= HR));
+      if (k === "dentist") return R() && (s.teeth ?? 4) <= 1;
+      if (k === "plaza") return duelState().st === "invited";
+    } catch {}
+    return false;
+  }
+  function townHTML() {
+    const rows = TOWN.filter(p => !(p.rabbit && !R()));
+    return '<div class="card town"><h2>🗺️ 兔子小鎮</h2><div class="townmap"><img src="' + GI + 'town-map" alt="兔子小鎮地圖" loading="lazy">' +
+      rows.map(p => '<button class="tspot' + (p.lock ? " locked" : "") + '" data-town="' + p.k + '" style="left:' + p.box[0] + '%;top:' + p.box[1] + '%;width:' + p.box[2] + '%;height:' + p.box[3] + '%" aria-label="' + p.n + '"><span>' + (p.lock ? "🔒 " : "") + p.n + ' <b class="tdot" data-tdot="' + p.k + '"' + (townDot(p.k) ? '' : ' style="display:none"') + '>●</b>' + '</span></button>').join("") +
+      '</div><p class="small" style="margin:8px 0 0">點地圖上的地方就會過去。有紅點的地方有事等你。鎖著的地方做好就會開放。</p></div>';
+  }
+  function townGo(k) {
+    const p = TOWN.find(x => x.k === k); if (!p) return;
+    if (p.lock) { toast(p.lock); return; }
+    act.tab(p.go[0]);
+    if (p.go[1]) setTimeout(() => { const want = p.go[1].split("|"); const h = [...document.querySelectorAll(".page.on h2")].find(e => want.some(w => e.textContent.includes(w)));
+      if (h) h.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-town]"); if (b) townGo(b.dataset.town); });
+  function townDots() { document.querySelectorAll("[data-tdot]").forEach(b => { b.style.display = townDot(b.dataset.tdot) ? "inline" : "none"; }); }
+  setInterval(() => { if (!document.hidden && s.tab === "duo") townDots(); }, 3000);
   const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
   function diaryHTML() {
     const keys = Object.keys(s.days).sort().reverse().slice(0, 14); if (!keys.length) return '<p class="small">還沒有紀錄。</p>';
@@ -1455,7 +1500,7 @@
     if (!PAIR || !s.who || (gf.busy && op === "get")) return; gf.busy = true;
     try {
       const r = await fetch(SYNC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, gift: { op, ...(extra || {}) } }) }).then(x => x.json());
-      if (r.error) { gf.msg = r.error; } else { const was = giftNew(); gf.st = r; if (!was && giftNew() && op === "get") { toast(NAME[OTHER[s.who]] + "送你一份耶誕禮物，到「一起玩」拆開"); SFX.win(); } }
+      if (r.error) { gf.msg = r.error; } else { const was = giftNew(); gf.st = r; if (!was && giftNew() && op === "get") { toast(NAME[OTHER[s.who]] + "送你一份耶誕禮物，到「小鎮」的郵局拆開"); SFX.win(); } }
       if (op === "open") giftGot();
     } catch { if (op !== "get") gf.msg = "沒連上，等一下再試"; }
     gf.busy = false; giftRender();
@@ -1521,7 +1566,7 @@
   const vNew = () => !!(vc.list && vc.list.some(v => v.from !== ME && !v.heard));
   async function voiceList() {
     if (!PAIR || !s.who || vc.busy) return;
-    try { const r = await vpost({ voice: { op: "list" } }); if (r.list) { const was = vNew(); vc.list = r.list; if (!was && vNew()) { toast(NAME[OTHER[s.who]] + "帶來一段語音留言，到「一起玩」聽"); SFX.win(); } } } catch {}
+    try { const r = await vpost({ voice: { op: "list" } }); if (r.list) { const was = vNew(); vc.list = r.list; if (!was && vNew()) { toast(NAME[OTHER[s.who]] + "帶來一段語音留言，到「小鎮」的郵局聽"); SFX.win(); } } } catch {}
     voiceRender();
   }
   const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);

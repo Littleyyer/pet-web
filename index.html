@@ -1515,8 +1515,9 @@
     const inbox = (fsh.dishes || []).filter(x => x.from !== ME && !x.eaten);
     if (inbox.length) h += '<div class="small" style="margin-top:8px"><b>' + esc(NAME[OTHER[s.who]]) + '煮給你的</b></div><div class="hinv">' + inbox.map(x => '<button data-fish="eat" data-id="' + x.id + '" class="primary"><img src="' + GI + 'dish-' + x.k + '-c" alt="">吃' + DISH[x.k][0] + '</button>').join("") + '</div>';
     const dx = s.dex || {}, ck = s.cooked || {};
-    h += '<div class="small" style="margin-top:10px"><b>魚圖鑑 ' + Object.keys(FISH).filter(k => dx[k]).length + '/' + Object.keys(FISH).length + '</b>　<b>料理圖鑑 ' + Object.keys(DISH).filter(k => ck[k]).length + '/' + Object.keys(DISH).length + '</b></div><div class="fdex">' +
+    h += '<div class="small" style="margin-top:10px"><b>魚圖鑑 ' + Object.keys(FISH).filter(k => dx[k]).length + '/' + Object.keys(FISH).length + '</b></div><div class="fdex">' +
       Object.entries(FISH).map(([k, [n]]) => dx[k] ? '<span title="' + n + '"><img src="' + fishImg(k) + '" alt="">' + n + '</span>' : '<span class="no">？</span>').join("") +
+      '</div><div class="small" style="margin-top:8px"><b>料理圖鑑 ' + Object.keys(DISH).filter(k => ck[k]).length + '/' + Object.keys(DISH).length + '</b></div><div class="fdex">' +
       Object.entries(DISH).map(([k, [n]]) => ck[k] ? '<span title="' + n + '"><img src="' + GI + 'dish-' + k + '-c" alt="">' + n + '</span>' : '<span class="no">？</span>').join("") + '</div></div>';
     if (h === fsh.shown) return; fsh.shown = h; box.innerHTML = h; }
   document.addEventListener("click", e => { const b = e.target.closest("[data-fish]"); if (!b) return; const op = b.dataset.fish; if (!fishAct[op]) return;

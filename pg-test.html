@@ -1008,7 +1008,7 @@
     const where = p.alive === false ? "去當天使了" : p.away ? "出遠門中" : p.out === "adv" ? "出門冒險中" : p.out === "visit" ? "來企鵝家玩了" : p.sick ? (p.dying ? "病得很重，快送急救包" : "生病了") : "在家";
     const pc = p.card && PLACES[p.card.n] ? '<div class="small">最新明信片：' + PLACES[p.card.n][1] + PLACES[p.card.n][0] + '，' + ago(p.card.at) + '</div>' : '';
     return '<div class="partner"><img src="' + (p.alive === false ? FR + rf("angel") + ".png" : picOf("rabbit", WORD[p.mood] ? p.mood : "ok", null)) + '" alt=""><div><div><b>' + esc(p.name || "兔子") + '：' + esc(WORD[p.mood] || "還好") + '・' + where + '</b></div>' +
-      '<div class="small">飽足 ' + dots(p.food || 0) + '　心情 ' + dots(p.joy || 0) + '</div><div class="small">清潔 ' + dots(p.clean || 0) + '　健康 ' + dots(p.health || 0) + '</div>' +
+      '<div class="bars" style="margin:4px 0"><span class="bar food">飽足 ' + dots(p.food || 0) + '</span><span class="bar joy">心情 ' + dots(p.joy || 0) + '</span><span class="bar clean">清潔 ' + dots(p.clean || 0) + '</span><span class="bar health">健康 ' + dots(p.health || 0) + '</span></div>' +
       '<div class="small">第 ' + ((p.age || 0) + 1) + ' 天' + (p.poop ? '，地上有 ' + p.poop + ' 坨便便' : '') + '，' + ago(s.partnerAt) + '更新</div>' + pc +
       (s.lastIn ? '<div class="small">紙條：「' + esc(NOTES[s.lastIn.n] || "…") + '」' + ago(s.lastIn.at) + '</div>' : '') + '</div></div>';
   }

@@ -1477,7 +1477,7 @@
   const fishAct = {
     cast() { if (fsh.st !== "idle") return; if (fishLeft() <= 0) { toast("今天釣了 " + FISH_DAY + " 竿，明天再來"); return; }
       fsh.st = "wait"; fsh.last = ""; SFX.note(); const d = 1800 + Math.random() * 4200; clearTimeout(fsh.timer);
-      fsh.timer = setTimeout(() => { fsh.st = "bite"; fsh.bite = performance.now(); SFX.catch(); fishRender(); fsh.timer = setTimeout(() => { if (fsh.st === "bite") { fsh.st = "idle"; fsh.last = "魚跑掉了，再試一次"; useCast(); fishRender(); } }, 1300); }, d);
+      fsh.timer = setTimeout(() => { fsh.st = "bite"; fsh.bite = performance.now(); SFX.catch(); fishRender(); fsh.timer = setTimeout(() => { if (fsh.st === "bite") { fsh.st = "idle"; fsh.last = "魚跑掉了，再試一次"; useCast(); fishRender(); } }, /fishslow/.test(location.search) ? 60000 : 1300); }, d);
       fishRender(); },
     reel() { if (fsh.st === "wait") { clearTimeout(fsh.timer); fsh.st = "idle"; fsh.last = "太早拉了，魚還沒咬"; useCast(); fishRender(); return; }
       if (fsh.st !== "bite") return; clearTimeout(fsh.timer); fsh.st = "idle"; useCast();

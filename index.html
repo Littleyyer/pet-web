@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="桌面寵物">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/rabbit-happy">
 <title>桌面寵物</title>
 <style>
@@ -268,10 +269,21 @@
   // 配對碼放在網址 # 後面，第一次打開時記下來；檔案本身沒有配對碼
   const hash = decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
   // 企鵝的網頁版：連結加 ?as=penguin，資料另外存（pet.p.），不會跟同一支手機上的兔子混在一起
-  const AS_P = /[?&]as=penguin\b/.test(location.search), SK = AS_P ? "pet.p." : "pet.";
-  if (AS_P) { document.title = "企鵝"; const mt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (mt) mt.content = "企鵝"; const ic = document.querySelector('link[rel="apple-touch-icon"]'); if (ic) ic.href = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/penguin-happy"; }
+  // 加到主畫面的網頁跟 Safari 的資料不共用：配對碼也記在 cookie（iOS 17.2 起會帶過去），進度另外備份在後台
+  const ck = n => (document.cookie.match(new RegExp("(?:^|; )" + n + "=([A-Z0-9]{6,32})")) || [])[1] || "";
+  const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  const AS_P = /[?&]as=penguin\b/.test(location.search) || (STANDALONE && !/^[A-Z0-9]{6,32}$/.test(hash) && !localStorage.getItem("pet.pair") && !ck("petpair_r") && !!(localStorage.getItem("pet.p.pair") || ck("petpair_p"))), SK = AS_P ? "pet.p." : "pet.";
+  if (AS_P) { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.href = "manifest-p.json"; document.title = "企鵝"; const mt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (mt) mt.content = "企鵝"; const ic = document.querySelector('link[rel="apple-touch-icon"]'); if (ic) ic.href = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/penguin-happy"; }
   if (/^[A-Z0-9]{6,32}$/.test(hash)) localStorage.setItem(SK + "pair", hash);
-  const PAIR = localStorage.getItem(SK + "pair") || "";
+  const PAIR = localStorage.getItem(SK + "pair") || ck(AS_P ? "petpair_p" : "petpair_r") || "";
+  const ME = AS_P ? "penguin" : "rabbit";
+  if (PAIR) { try { localStorage.setItem(SK + "pair", PAIR); } catch {} document.cookie = (AS_P ? "petpair_p=" : "petpair_r=") + PAIR + "; max-age=31536000; path=/pet-web/; SameSite=Lax; Secure"; }
+  // 這個網頁還沒有進度（例如剛加到主畫面）：先從後台的備份接回來
+  let RESTORED = false;
+  if (PAIR && (!localStorage.getItem(SK + "state") || /[?&]restoretest\b/.test(location.search))) { // restoretest：測試用，假裝是新的網頁
+    try { const x = new XMLHttpRequest(); x.open("POST", SYNC, false); x.setRequestHeader("Content-Type", "application/json");
+    x.send(JSON.stringify({ code: PAIR, who: ME, backup: { op: "get" } })); const r = JSON.parse(x.responseText || "{}");
+    if (r.backup && r.backup.state && typeof r.backup.state === "object") { localStorage.setItem(SK + "state", JSON.stringify(r.backup.state)); RESTORED = true; } } catch {} }
 
   const blank = { who: "", food: 3, joy: 3, fAt: 0, jAt: 0, log: [], lastPet: 0, glareAt: 0, biteAt: 0, angryUntil: 0, bites: 0, wx: null, partner: null, partnerAt: 0, pending: 0, sent: null, seenNote: 0, lastIn: null,
     room: "night", decos: ["plant", "moon"], wearMode: "auto", sound: true, album: [], days: {}, tab: "pet", best: { catch: 0, ball: 0 },
@@ -1177,7 +1189,7 @@
   });
   function build() {
     const app = $("app");
-    if (!PAIR) { app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700">還沒配對</p><p class="small">請用對方傳給你的完整連結打開這一頁。</p></div>'; return; }
+    if (!PAIR) { app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700">還沒配對</p><p class="small">請用對方傳給你的完整連結打開這一頁。</p>' + (STANDALONE ? '<p class="small">如果你是從主畫面打開的，把那個連結貼在這裡：</p><input id="pairpaste" type="text" placeholder="貼上連結" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:16px;-webkit-user-select:text;user-select:text"><div class="row"><button data-act="pairpaste">接上</button></div>' : '') + '</div>'; return; }
     if (!s.who) {
       app.innerHTML = '<div class="pick"><p style="font-size:24px;font-weight:700;margin-bottom:4px">選一隻寵物</p><p class="small">選對方沒有的那一隻</p><div class="row">' +
         ["rabbit", "penguin"].map(w => '<button data-pick="' + w + '"><img src="' + PIC + w + '-happy.png" alt="">' + NAME[w] + '</button>').join("") + '</div></div>';
@@ -1222,7 +1234,7 @@
         (R() ? Object.entries(OUTFITS).filter(([k]) => have.has("rabbit-" + k) && (k !== "xmas" || XMAS() || s.ownedWear.includes(k))).map(([k, [w, price]]) => '<button data-wear="' + k + '"' + (s.wearMode === k ? ' class="sel"' : '') + '>' + w + (s.ownedWear.includes(k) ? '' : freeWear(k) ? ' 今天免費' : ' ' + price + '幣') + '</button>').join("") : '') + '</div>' +
       '<p class="small" style="margin:8px 0 0">開心或還好的時候才會穿上；餓、想睡、生氣時會換回那個表情。' + (R() ? '買來的衣服長大的兔子才能穿，買了就一直是你的。新年裝、情人節裝、中秋裝、南瓜裝在那個節日免費，派對帽在生日和週年免費；衣服選「跟天氣」的話，節日當天會自己換上。' : '') + '</p></div>' +
       '<div class="row"><button data-act="photo">拍一張照</button></div></div>';
-    html += '<div class="page' + (t === "book" ? " on" : "") + '">' +
+    html += '<div class="page' + (t === "book" ? " on" : "") + '">' + notifHTML() +
       '<div class="card"><h2>今天的日記</h2><textarea id="diarytext" maxlength="500" placeholder="寫點今天的事…">' + esc((s.days[dayKey()] || {}).text || "") + '</textarea><div class="row" style="margin-bottom:0"><button data-act="diary">存起來</button></div></div>' +
       '<div class="card"><h2>相簿</h2>' + (s.album.length ? '<div class="album">' + s.album.map((p, i) => '<div class="shot room-' + esc(p.room) + '" data-photo="' + i + '"><small>' + esc(new Date(p.at).toLocaleDateString("zh-TW", { month: "numeric", day: "numeric" })) + '</small>' + decoHTML(p.decos || [], 16) + '<img src="' + picOf(p.who, p.mood, p.wear) + '" alt=""></div>').join("") + '</div><p class="small" style="margin:8px 0 0">長按照片可以刪掉。</p>'
         : '<p class="small">還沒有照片。到「房間」按「拍一張照」。</p>') + '</div>' +
@@ -1361,6 +1373,60 @@
     CARDS.forEach(c => { const i = new Image(); i.src = "img/" + c + ".png"; }); Object.values(MOLE).forEach(m => { const i = new Image(); i.src = FR + m + ".png"; }); };
   ["deco-xmastree", "xmas-gift", "bg-xmas", ...Object.keys(OUTFITS).map(k => "rabbit-" + k)].forEach(n => { const i = new Image(); i.onload = () => { have.add(n); if (s.tab === "room") build(); else refresh(); }; i.src = "img/" + n + (n.startsWith("bg-") ? ".jpg" : ".png"); });
   Object.keys(RFALL).forEach(n => { const i = new Image(); i.onerror = () => missing.add(n); i.src = FR + n + ".png"; });
+  // ── 提醒通知和備份（第四批）──
+  // 進度備份到後台：換到主畫面的網頁時接得回來。每 10 分鐘一次，離開網頁時也送一次。
+  let lastBk = 0;
+  function backupNow(force) {
+    if (!PAIR || !s.who || (!force && now() - lastBk < 10 * 60000) || now() - lastBk < 60000) return; lastBk = now();
+    try { fetch(SYNC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, backup: { op: "put", data: { v: 1, state: s } } }) }).catch(() => {}); } catch {}
+  }
+  setInterval(() => backupNow(false), 60000); setTimeout(() => backupNow(true), 15000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) backupNow(true); });
+  if (RESTORED) setTimeout(() => toast("進度接回來了"), 800);
+
+  const NOTIFY = SYNC.replace("pet-sync", "pet-notify");
+  const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let swReg = null, notifMsg = "";
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(() => {});
+  const npost = b => fetch(NOTIFY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(r => r.json());
+  function notifHTML() {
+    if (!PAIR || !s.who) return "";
+    const who = AS_P ? "企鵝" : "桌面寵物", what = AS_P ? "兔子生病、快撐不住，兔子傳紙條、送愛心、找你翻牌或接力畫畫時" : "兔子肚子餓、生病、便便太多，企鵝傳紙條、送愛心、送急救包或找你玩時";
+    let body;
+    if (!STANDALONE || !pushOK()) body = '<p class="small">' + what + '可以跳通知提醒你。要先把這一頁加到主畫面：在 Safari 按分享鍵，選「加入主畫面」，再從主畫面的「' + who + '」打開，回到這裡按「開啟通知」。需要 iOS 16.4 以上。</p>' +
+      '<p class="small" style="margin:8px 0 0">進度會自動接過去，之後請都用主畫面那個打開。</p>';
+    else if (Notification.permission === "denied") body = '<p class="small">通知被關掉了。到 iPhone 的「設定」→「通知」找到「' + who + '」，把「允許通知」打開。</p>';
+    else body = '<div class="row" style="margin-bottom:0"><button data-act="pushon">' + (s.pushOn && Notification.permission === "granted" ? "重新連線通知" : "開啟通知") + '</button>' +
+      (s.pushOn && Notification.permission === "granted" ? '<button data-act="pushtest">傳測試通知</button>' : '') + '</div>' +
+      '<p class="small" style="margin:8px 0 0">' + what + '會跳通知。晚上 11 點到早上 8 點不提醒，兔子快撐不住時例外。</p>';
+    return '<div class="card"><h2>提醒通知</h2>' + body + (notifMsg ? '<p class="small" style="margin:8px 0 0;color:var(--accent)">' + esc(notifMsg) + '</p>' : '') + '</div>';
+  }
+  act.pushon = async () => {
+    try {
+      const perm = await Notification.requestPermission(); // 一定要在按下去的當下問
+      if (perm !== "granted") { notifMsg = "沒有允許通知，之後可以到 iPhone 的設定打開。"; build(); return; }
+      notifMsg = "連線中…"; build();
+      const reg = swReg || await navigator.serviceWorker.ready;
+      const kr = await npost({ op: "key" }); if (!kr.key) throw new Error("拿不到金鑰");
+      const b = kr.key.replace(/-/g, "+").replace(/_/g, "/"), key = Uint8Array.from(atob(b + "===".slice((b.length + 3) % 4)), c => c.charCodeAt(0));
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const r = await npost({ op: "sub", code: PAIR, who: ME, sub: sub.toJSON() });
+      if (r.ok) { s.pushOn = true; save(); notifMsg = "通知開好了，可以按「傳測試通知」試一次。"; } else notifMsg = "沒開成功：" + (r.error || "後台沒有回應");
+    } catch (e) { notifMsg = "沒開成功：" + ((e && e.message) || e); }
+    build();
+  };
+  act.pushtest = async () => {
+    notifMsg = "送出中…"; build();
+    try { const r = await npost({ op: "test", code: PAIR, who: ME }); notifMsg = r.error ? "沒送出：" + r.error : r.sent ? "送出了，幾秒內會收到。沒收到的話按「重新連線通知」。" : "這支手機還沒連上通知，請按「重新連線通知」。"; }
+    catch (e) { notifMsg = "沒送出：" + ((e && e.message) || e); }
+    build();
+  };
+  act.pairpaste = () => {
+    const v = (($("pairpaste") || {}).value || "").trim(), m = /#([A-Za-z0-9]{6,32})/.exec(v) || /^([A-Za-z0-9]{6,32})$/.exec(v);
+    if (!m) { toast("找不到配對碼，請貼完整的連結"); return; }
+    location.replace("./" + (/as=penguin/.test(v) ? "?as=penguin" : "") + "#" + m[1].toUpperCase());
+  };
   build(); preload(); if (s.who) { sync(); weather(); }
   raf = requestAnimationFrame(loop);
   setInterval(() => { if (!document.hidden) sync(); }, 8000);

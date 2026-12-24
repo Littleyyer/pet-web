@@ -1125,7 +1125,8 @@
     add("grow"); toast(nm() + "長成" + FORMS[s.form][0] + "了！"); SFX.win(); fx("✨"); save(); }
   const formPic = (mood, wear) => { if (!R() || !s.alive || baby() || (mood !== "happy" && mood !== "ok")) return null;
     if ((s.teeth ?? 4) <= 1 && Math.floor(performance.now() / 6000) % 2) return GI + "rabbit-toothache-c";
-    return s.form && !wear ? GI + "rabbit-" + s.form + "-c" : null; };
+    const tf = (location.search.match(/[?&]form=(chubby|sporty|star)\b/) || [])[1] || s.form; // 測試用：?form=
+    return tf && !wear ? GI + "rabbit-" + tf + "-c" : null; };
 
   // 牙齒：甜的吃多、兩天沒刷牙就變差；只是好玩，不會影響健康
   function sweetBite() { if (!R()) return; s.sweet = (s.sweet || 0) + 1; if (s.sweet >= 3) { s.sweet = 0; s.teeth = Math.max(0, (s.teeth ?? 4) - 1); if (s.teeth <= 1) setTimeout(() => toast(nm() + "牙齒痛，刷牙或看牙醫就好了"), 1800); } }

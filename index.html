@@ -67,6 +67,15 @@
   .story .simg { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:#eee8dc; }
   .stext { font-size:15px; line-height:1.65; margin:10px 0 6px; }
   .sline { font-size:14px; line-height:1.6; margin:6px 0; }
+  .fpond { position:relative; border-radius:12px; overflow:hidden; }
+  .fbg { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#cfe3ec; }
+  .fbob { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); font-size:30px; font-weight:700; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.5); }
+  .fbob.wait { animation:bob 1.2s ease-in-out infinite; } .fbob.bite { animation:bite .25s ease-in-out infinite; font-size:44px; }
+  @keyframes bob { 50% { transform:translate(-50%,-40%); } } @keyframes bite { 50% { transform:translate(-50%,-50%) scale(1.25); } }
+  .fing { display:inline-flex; align-items:center; gap:4px; font-size:13px; padding:3px 8px; border:1px solid var(--line); border-radius:12px; } .fing img { width:26px; height:26px; object-fit:contain; }
+  .frec { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:4px; }
+  .frec button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px; font-size:13px; border-radius:12px; } .frec button.dim { opacity:.45; } .frec img { width:48px; height:48px; object-fit:contain; }
+  .fdex { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; margin-top:4px; } .fdex span { display:flex; flex-direction:column; align-items:center; font-size:10px; color:var(--dim); text-align:center; } .fdex img { width:34px; height:34px; object-fit:contain; } .fdex .no { justify-content:center; height:46px; border:1px dashed var(--line); border-radius:8px; }
   .hroom { position:relative; border-radius:12px; overflow:hidden; touch-action:manipulation; }
   .hbg { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#eee8dc; }
   .hf { position:absolute; height:auto; cursor:pointer; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
@@ -1120,11 +1129,11 @@
       toast(NAME.penguin + "幫第 " + (i + 1) + " 塊田澆了水" + (p.n >= GRIPE ? "，可以收成了" : "")); } });
     if (ch) save(); }
   function gardenHTML() { const g = garden(), w = R() ? {} : (myP().water || {});
-    return '<div class="card"><h2>一起種紅蘿蔔</h2><div class="small" style="margin-bottom:6px">' + (R() ? '種下去以後，你和企鵝都能澆水。每塊田每小時能澆一次，澆 4 次就能收成，可以餵兔子或換 6 幣。' : '兔子種的紅蘿蔔，你也能幫忙澆水。每塊田每小時能澆一次，澆 4 次就能收成。') + '</div><div class="garden">' +
+    return '<div class="card"><h2>一起種紅蘿蔔</h2><div class="small" style="margin-bottom:6px">' + (R() ? '種下去以後，你和企鵝都能澆水。每塊田每小時能澆一次，澆 4 次就能收成，可以餵兔子、換 6 幣，或收進廚房煮菜。' : '兔子種的紅蘿蔔，你也能幫忙澆水。每塊田每小時能澆一次，澆 4 次就能收成。你每澆一次會拿到 1 根紅蘿蔔，可以拿去煮菜。') + '</div><div class="garden">' +
       g.map((p, i) => { const st = !p ? "empty" : p.n >= GRIPE ? "ripe" : p.n >= 2 ? "grow" : "sprout", wait = p ? Math.max(0, (p.w || 0) + HR - now()) : 0, pend = !R() && p && (w["p" + i] || 0) > Math.max(p.w || 0, p.t || 0);
         let btn;
         if (!p) btn = R() ? '<button data-gd="plant" data-v="' + i + '">種下去</button>' : '<span class="small">還沒種</span>';
-        else if (p.n >= GRIPE) btn = R() ? '<button data-gd="eat" data-v="' + i + '">餵兔子</button><button data-gd="sell" data-v="' + i + '">換 6 幣</button>' : '<span class="small">可以收成了</span>';
+        else if (p.n >= GRIPE) btn = R() ? '<button data-gd="eat" data-v="' + i + '">餵兔子</button><button data-gd="sell" data-v="' + i + '">換 6 幣</button><button data-gd="kitchen" data-v="' + i + '">收進廚房</button>' : '<span class="small">可以收成了</span>';
         else if (pend) btn = '<span class="small">澆好了，等兔子那邊收到</span>';
         else if (wait > 0) btn = '<span class="small">' + Math.ceil(wait / 60000) + ' 分鐘後能再澆</span>';
         else btn = '<button data-gd="water" data-v="' + i + '">' + gimg("can-c", 20) + ' 澆水</button>';
@@ -1133,10 +1142,11 @@
     plant(i) { if (!R()) return; const g = garden(); if (g[i]) return; g[i] = { t: now(), n: 0, w: 0 }; SFX.catch(); fx("🌱"); toast("種下第 " + (i + 1) + " 塊田"); add("plant"); save(); build(); sync(); },
     water(i) { const g = garden(), p = g[i]; if (!p || p.n >= GRIPE) return; if (now() < (p.w || 0) + HR) { toast("這塊田剛澆過"); return; }
       if (R()) { p.n++; p.w = now(); toast(p.n >= GRIPE ? "可以收成了！" : "澆了水，" + p.n + "/" + GRIPE); }
-      else { const m = myP(); m.water = m.water || {}; m.water["p" + i] = now(); toast("幫兔子的第 " + (i + 1) + " 塊田澆了水"); }
+      else { const m = myP(); m.water = m.water || {}; m.water["p" + i] = now(); pantry().carrot = (pantry().carrot || 0) + 1; toast("幫兔子的第 " + (i + 1) + " 塊田澆了水，拿到 1 根紅蘿蔔"); }
       s.waterN = (s.waterN || 0) + 1; add("water"); SFX.pet(); fx("💧"); save(); build(); sync(); },
     eat(i) { if (!R()) return; const g = garden(); if (!g[i] || g[i].n < GRIPE) return; if (!careOK()) return; if (food() > 3.5) { toast("吃飽了，先換幣或晚點再吃"); return; }
       g[i] = null; s.food = clamp(food() + 1); s.fAt = now(); schedPoop(); s.harvN = (s.harvN || 0) + 1; add("harvest"); SFX.eat(); toast("吃了自己種的紅蘿蔔，飽足 +1"); playAnim(["eat-1", "eat-2"], 300, 2100); save(); build(); sync(); },
+    kitchen(i) { if (!R()) return; const g = garden(); if (!g[i] || g[i].n < GRIPE) return; g[i] = null; s.harvN = (s.harvN || 0) + 1; add("harvest"); pantry().carrot = (pantry().carrot || 0) + 2; toast("2 根紅蘿蔔收進廚房，可以到海邊那裡煮菜"); SFX.win(); save(); build(); sync(); },
     sell(i) { if (!R()) return; const g = garden(); if (!g[i] || g[i].n < GRIPE) return; g[i] = null; s.harvN = (s.harvN || 0) + 1; add("harvest"); coin(6, "收成的紅蘿蔔換了幣"); SFX.win(); save(); build(); sync(); },
   };
 
@@ -1289,9 +1299,9 @@
         '<div class="row" style="margin-bottom:0"><button data-act="dates">存起來</button></div><p class="small" style="margin:8px 0 0">到了那天會有特別的畫面和禮物，企鵝那邊也看得到倒數。</p></div>' : '') +
       badgeHTML() + '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div>' +
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
-    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '">' + (t === "duo" ? townHTML() : "") + '<div id="housebox"></div><div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
+    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '">' + (t === "duo" ? townHTML() : "") + '<div id="housebox"></div><div id="fishbox"></div><div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
     html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🗺️", "小鎮"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
-    app.innerHTML = html; if (t === "duo") drawRender(); try { hs.shown = ""; houseRender(); if (t === "duo" && !hs.st) houseOp("get"); } catch {} try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); ch.shown = ""; chatRender(); } catch {}
+    app.innerHTML = html; if (t === "duo") drawRender(); try { hs.shown = ""; houseRender(); if (t === "duo" && !hs.st) houseOp("get"); } catch {} try { fsh.shown = ""; fishRender(); if (t === "duo" && !fsh.dishes) dishOp("list"); } catch {} try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); ch.shown = ""; chatRender(); } catch {}
     refresh();
   }
   // ── 兔子小鎮：一張手繪地圖當入口，點地點就到那個功能；還沒做好的地點先鎖著 ──
@@ -1304,7 +1314,7 @@
     { k: "dentist", n: "牙醫診所", box: [71, 28, 23, 21], go: ["pet", "牙齒和長大"], rabbit: true },
     { k: "post", n: "郵局", box: [12, 54, 25, 20], go: ["duo", "耶誕交換禮物|語音留言"] },
     { k: "house", n: "我們的小屋", box: [59, 58, 35, 19], go: ["duo", "小屋"] },
-    { k: "beach", n: "海邊", box: [5, 80, 91, 17], lock: "釣魚和料理，快開放了" },
+    { k: "beach", n: "海邊", box: [5, 80, 91, 17], go: ["duo", "海邊釣魚"] },
   ];
   // 地點上的小紅點：有事等你
   function townDot(k) {
@@ -1313,6 +1323,7 @@
       if (k === "farm") return garden().some(p => p && p.n >= GRIPE) || (!R() && garden().some(p => p && now() - (p.w || p.t || 0) >= HR));
       if (k === "dentist") return R() && (s.teeth ?? 4) <= 1;
       if (k === "house") return houseNeed();
+      if (k === "beach") return dishNew() || fishLeft() >= FISH_DAY;
       if (k === "plaza") return duelState().st === "invited" || storyNeed();
     } catch {}
     return false;
@@ -1451,7 +1462,67 @@
     if (op === "gift") { if (R() || !FURN[k]) return; const r = await houseOp("gift", { k }); if (r && !r.error) { toast("送了" + FURN[k][0] + "給小屋"); SFX.win(); } return; }
   });
   setInterval(() => { if (!document.hidden && s.tab === "duo" && $("housebox")) houseOp("get"); }, 5000);
-  const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
+  // ── 釣魚和料理：海邊釣魚（每邊一天 10 竿），田裡收菜，照食譜煮菜送給對方，收集魚和料理圖鑑 ──
+  // 釣到的魚、紅蘿蔔存在自己這邊（s.pantry），送出的菜存在後台（pet-play 的 dish）
+  const FISH = { fish: ["小魚", 30], shrimp: ["蝦子", 20], kelp: ["海帶", 20], salmon: ["鮭魚", 12], crab: ["螃蟹", 10], octopus: ["章魚", 8],
+    puffer: ["河豚", 6], star: ["海星", 6], boot: ["舊靴子", 5], gold: ["金魚", 2], chest: ["小寶箱", 1] };
+  const DISH = { soup: ["紅蘿蔔濃湯", { carrot: 2 }], grill: ["烤魚", { fish: 1 }], onigiri: ["鮭魚飯糰", { salmon: 1, kelp: 1 }], salad: ["鮮蝦沙拉", { shrimp: 1, carrot: 1 }],
+    crabpot: ["螃蟹鍋", { crab: 1, kelp: 1, carrot: 1 }], takoyaki: ["章魚燒", { octopus: 1 }], feast: ["海鮮大餐", { salmon: 1, shrimp: 1, crab: 1 }] };
+  const FISH_DAY = 10, ING = k => k === "carrot" ? "紅蘿蔔" : (FISH[k] || [k])[0];
+  const fsh = { st: "idle", t0: 0, bite: 0, timer: 0, last: "", dishes: null, busy: false, shown: "" };
+  const pantry = () => (s.pantry = s.pantry || {});
+  const fishLeft = () => { const d = dayKey(); return s.fishDay && s.fishDay.d === d ? FISH_DAY - s.fishDay.n : FISH_DAY; };
+  const fishImg = k => k === "carrot" ? "img/food-carrot.png" : GI + "fish-" + k + "-c";
+  function rollFish() { const tot = Object.values(FISH).reduce((a, [, w]) => a + w, 0); let r = Math.random() * tot; for (const [k, [, w]] of Object.entries(FISH)) { if ((r -= w) < 0) return k; } return "fish"; }
+  const fishAct = {
+    cast() { if (fsh.st !== "idle") return; if (fishLeft() <= 0) { toast("今天釣了 " + FISH_DAY + " 竿，明天再來"); return; }
+      fsh.st = "wait"; fsh.last = ""; SFX.note(); const d = 1800 + Math.random() * 4200; clearTimeout(fsh.timer);
+      fsh.timer = setTimeout(() => { fsh.st = "bite"; fsh.bite = performance.now(); SFX.catch(); fishRender(); fsh.timer = setTimeout(() => { if (fsh.st === "bite") { fsh.st = "idle"; fsh.last = "魚跑掉了，再試一次"; useCast(); fishRender(); } }, 1300); }, d);
+      fishRender(); },
+    reel() { if (fsh.st === "wait") { clearTimeout(fsh.timer); fsh.st = "idle"; fsh.last = "太早拉了，魚還沒咬"; useCast(); fishRender(); return; }
+      if (fsh.st !== "bite") return; clearTimeout(fsh.timer); fsh.st = "idle"; useCast();
+      const k = rollFish(); s.dex = s.dex || {}; const first = !s.dex[k]; s.dex[k] = (s.dex[k] || 0) + 1;
+      if (k === "chest") { if (R()) coin(20, "釣到小寶箱"); else { s.joy = clamp(joy() + 1); s.jAt = now(); toast("釣到小寶箱，心情 +1"); } }
+      else if (k !== "boot" && k !== "puffer" && k !== "star" && k !== "gold") pantry()[k] = (pantry()[k] || 0) + 1;
+      fsh.last = "釣到" + FISH[k][0] + (first ? "！第一次釣到，記進圖鑑" : "！") + (k === "gold" || k === "puffer" || k === "star" ? "（看完就放回海裡）" : k === "boot" ? "（丟掉了）" : "");
+      SFX.win(); fx(k === "gold" ? "✨" : "🐟"); add("fish"); save(); fishRender(); },
+    cook(k) { const d = DISH[k]; if (!d) return; const p = pantry(); for (const [i, n] of Object.entries(d[1])) if ((p[i] || 0) < n) { toast("材料不夠：還要" + ING(i)); return; }
+      for (const [i, n] of Object.entries(d[1])) p[i] -= n; s.cooked = s.cooked || {}; const first = !s.cooked[k]; s.cooked[k] = (s.cooked[k] || 0) + 1;
+      s.dishes = s.dishes || {}; s.dishes[k] = (s.dishes[k] || 0) + 1; SFX.win(); fx("🍳"); toast("煮好了" + d[0] + (first ? "，記進料理圖鑑" : "") + "，可以送給" + NAME[OTHER[s.who]]); add("cook"); save(); fishRender(); },
+    async send(k) { if (!(s.dishes || {})[k]) return; const r = await dishOp("send", { k }); if (r && !r.error) { s.dishes[k]--; save(); toast("把" + DISH[k][0] + "送給" + NAME[OTHER[s.who]] + "了"); SFX.note(); } else if (r) toast(r.error); fishRender(); },
+    async eat(id) { const it = (fsh.dishes || []).find(x => x.id === id); if (!it) return; const r = await dishOp("eat", { id }); if (!r || r.error) { if (r) toast(r.error); return; }
+      s.joy = clamp(joy() + 1); s.jAt = now(); if (R()) coin(5, "吃了" + NAME[it.from] + "煮的" + DISH[it.k][0] + "，心情 +1"); else toast("吃了" + NAME[it.from] + "煮的" + DISH[it.k][0] + "，心情 +1");
+      SFX.eat(); fx("😋"); add("dish_in"); save(); fishRender(); },
+  };
+  const useCast = () => { const d = dayKey(); s.fishDay = s.fishDay && s.fishDay.d === d ? { d, n: s.fishDay.n + 1 } : { d, n: 1 }; save(); };
+  async function dishOp(op, extra) { if (!PAIR || !s.who) return null; if (op === "list" && fsh.busy) return null; fsh.busy = true;
+    try { const r = await fetch(PLAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, dish: { op, ...(extra || {}) } }) }).then(x => x.json());
+      if (r && r.list) { const was = dishNew(); fsh.dishes = r.list; if (!was && dishNew() && op === "list") { toast(NAME[OTHER[s.who]] + "煮了一道菜給你，到「小鎮」的海邊吃"); SFX.win(); } } return r;
+    } catch { return { error: "連不上，等一下再試" }; } finally { fsh.busy = false; fishRender(); } }
+  const dishNew = () => !!(fsh.dishes && fsh.dishes.some(x => x.from !== ME && !x.eaten));
+  function fishRender() { const box = $("fishbox"); if (!box) return; const p = pantry(), left = fishLeft();
+    let h = '<div class="card fishc"><h2>🎣 海邊釣魚 · 今天還能釣 ' + Math.max(0, left) + ' 竿</h2><div class="fpond"><img src="' + GI + 'beach-fish" alt="海邊" class="fbg">' +
+      (fsh.st === "wait" ? '<div class="fbob wait">…</div>' : fsh.st === "bite" ? '<div class="fbob bite">❗</div>' : '') + '</div>' +
+      '<div class="row" style="margin:8px 0 4px">' + (fsh.st === "idle" ? '<button data-fish="cast"' + (left <= 0 ? " disabled" : "") + '>拋竿</button>' : '<button data-fish="reel" class="primary">' + (fsh.st === "bite" ? "快拉！" : "等魚上鉤…（出現 ❗ 再按）") + '</button>') + '</div>' +
+      (fsh.last ? '<p class="small" style="margin:4px 0">' + esc(fsh.last) + '</p>' : '<p class="small" style="margin:4px 0">拋竿後等浮標出現 ❗ 再按「快拉！」，太早或太慢魚都會跑掉。</p>');
+    const ings = Object.entries(p).filter(([, n]) => n > 0);
+    h += '<div class="small" style="margin-top:8px"><b>廚房的材料</b>' + (R() ? '（田裡收成時選「收進廚房」可以拿到紅蘿蔔）' : '（幫兔子的田澆水會拿到紅蘿蔔）') + '</div>' +
+      (ings.length ? '<div class="hinv">' + ings.map(([k, n]) => '<span class="fing"><img src="' + fishImg(k) + '" alt="">' + ING(k) + ' ×' + n + '</span>').join("") + '</div>' : '<p class="small" style="margin:4px 0">還沒有材料。</p>');
+    h += '<div class="small" style="margin-top:8px"><b>食譜</b>（材料夠就能煮，煮好送給' + esc(NAME[OTHER[s.who]]) + '）</div><div class="frec">' + Object.entries(DISH).map(([k, [n, need]]) => { const ok = Object.entries(need).every(([i, c]) => (p[i] || 0) >= c);
+      return '<button data-fish="cook" data-k="' + k + '"' + (ok ? '' : ' class="dim"') + '><img src="' + GI + 'dish-' + k + '-c" alt=""><b>' + n + '</b><span class="small">' + Object.entries(need).map(([i, c]) => ING(i) + (c > 1 ? '×' + c : '')).join("、") + '</span></button>'; }).join("") + '</div>';
+    const ready = Object.entries(s.dishes || {}).filter(([, n]) => n > 0);
+    if (ready.length) h += '<div class="small" style="margin-top:8px"><b>煮好的菜</b>（點一下送給' + esc(NAME[OTHER[s.who]]) + '，一天最多送 5 道）</div><div class="hinv">' + ready.map(([k, n]) => '<button data-fish="send" data-k="' + k + '"><img src="' + GI + 'dish-' + k + '-c" alt="">' + DISH[k][0] + (n > 1 ? ' ×' + n : '') + ' 送出</button>').join("") + '</div>';
+    const inbox = (fsh.dishes || []).filter(x => x.from !== ME && !x.eaten);
+    if (inbox.length) h += '<div class="small" style="margin-top:8px"><b>' + esc(NAME[OTHER[s.who]]) + '煮給你的</b></div><div class="hinv">' + inbox.map(x => '<button data-fish="eat" data-id="' + x.id + '" class="primary"><img src="' + GI + 'dish-' + x.k + '-c" alt="">吃' + DISH[x.k][0] + '</button>').join("") + '</div>';
+    const dx = s.dex || {}, ck = s.cooked || {};
+    h += '<div class="small" style="margin-top:10px"><b>魚圖鑑 ' + Object.keys(FISH).filter(k => dx[k]).length + '/' + Object.keys(FISH).length + '</b>　<b>料理圖鑑 ' + Object.keys(DISH).filter(k => ck[k]).length + '/' + Object.keys(DISH).length + '</b></div><div class="fdex">' +
+      Object.entries(FISH).map(([k, [n]]) => dx[k] ? '<span title="' + n + '"><img src="' + fishImg(k) + '" alt="">' + n + '</span>' : '<span class="no">？</span>').join("") +
+      Object.entries(DISH).map(([k, [n]]) => ck[k] ? '<span title="' + n + '"><img src="' + GI + 'dish-' + k + '-c" alt="">' + n + '</span>' : '<span class="no">？</span>').join("") + '</div></div>';
+    if (h === fsh.shown) return; fsh.shown = h; box.innerHTML = h; }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-fish]"); if (!b) return; const op = b.dataset.fish; if (!fishAct[op]) return;
+    if (op === "eat") fishAct.eat(Number(b.dataset.id)); else fishAct[op](b.dataset.k); });
+  setInterval(() => { if (!document.hidden && s.tab === "duo" && $("fishbox")) dishOp("list"); }, 6000);
+  const DAYWORD = { fish: "釣魚", cook: "煮菜", dish_in: "吃到對方煮的菜", feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
   function diaryHTML() {
     const keys = Object.keys(s.days).sort().reverse().slice(0, 14); if (!keys.length) return '<p class="small">還沒有紀錄。</p>';
     return keys.map(k => { const d = s.days[k]; const parts = Object.keys(DAYWORD).filter(x => d[x]).map(x => DAYWORD[x] + " " + d[x] + " 次");

@@ -603,7 +603,7 @@
   const bumpFace = cls => { const f = $("face"); if (!f) return; f.classList.remove("spin", "jump", "shake"); void f.offsetWidth; f.classList.add(cls); setTimeout(() => f.classList.remove(cls), cls === "shake" ? 1200 : 800); };
   const react = kind => { if (kind === "poke") { SFX.poke(); playAnim(["poked"], 1200, 1200); bumpFace("jump"); fx("👉"); } };
   // 死掉或出遠門時，照顧的按鈕不能用
-  const careOK = () => { if (!R()) return true; if (!s.alive) { toast(nm() + "已經去當天使了"); return false; } if (away()) { toast("出遠門中，先按回家"); return false; } const o = outNow(); if (o) { toast(nm() + (o === "visit" ? "在企鵝家玩" : "去冒險了") + "，回來再照顧"); return false; } return true; };
+  const careOK = () => { if (!R()) { if (pVisitOn()) { toast("企鵝去兔子家玩了，" + clock(s.pvisit.until) + " 回來"); return false; } return true; } if (!s.alive) { toast(nm() + "已經去當天使了"); return false; } if (away()) { toast("出遠門中，先按回家"); return false; } const o = outNow(); if (o) { toast(nm() + (o === "visit" ? "在企鵝家玩" : "去冒險了") + "，回來再照顧"); return false; } return true; };
   const coin = (n, why) => { s.coins = (s.coins || 0) + n; if (why) toast(why + "，紅蘿蔔幣 +" + n); };
   const pay = n => { if ((s.coins || 0) < n) { toast("紅蘿蔔幣不夠，還差 " + (n - (s.coins || 0)) + " 枚"); return false; } s.coins -= n; return true; };
   function missions() { const k = dayKey(), d = s.days[k] || {}, list = todayMissions(); s.paid[k] = s.paid[k] || [];
@@ -738,7 +738,7 @@
   }
   const fx = (ch, x, y) => { const st = $("stage"); if (!st) return; const e = document.createElement("div"); e.className = "fx"; e.innerHTML = emo(ch, 30);
     e.style.left = ((x ?? pet.x + 45 + (Math.random() * 40 - 20))) + "px"; e.style.bottom = ((y ?? 120)) + "px"; st.appendChild(e); setTimeout(() => e.remove(), 1500); };
-  const say = t => { const b = $("bubble"); if (!b) return; b.textContent = t; b.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => b.style.opacity = 0, 2200); };
+  const say = t => { const b = $("bubble"); if (!b || (!R() && pVisitOn()) || outNow()) return; /* 不在家就不說話 */ b.textContent = t; b.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => b.style.opacity = 0, 2200); };
 
   // ── 小遊戲
   function startGame(kind, lv) {
@@ -943,7 +943,7 @@
     '<div class="petbox" id="petbox"><div class="zzz" id="zzz" style="left:78px;top:-6px">Z z</div><div class="petface breathe" id="face"><img id="petimg" alt=""></div></div>' +
     '<div class="bubble" id="bubble" style="bottom:150px;opacity:0"></div>' +
     (XMAS() ? '<div class="snow"></div><div class="snow two"></div>' : '') + (R() && holiToday() ? '<div class="fall">' + [8, 22, 37, 51, 66, 80, 93].map((x, i) => '<span style="left:' + x + '%;animation-duration:' + (6 + (i * 7) % 5) + 's;animation-delay:' + (-i * 1.3) + 's">' + holiToday().emoji + '</span>').join('') + '</div>' : '') +
-    (R() ? '<div class="holitag" id="holitag" style="display:none"></div><div class="guest" id="guest" data-guest="1" role="button" aria-label="來玩的企鵝" style="display:none"><img id="guestimg" alt=""></div>' : '<div class="guest" id="rguest" style="display:none"><img src="' + FR + 'wave-2.png" alt="來玩的兔子"></div>') + (R() ? '<div id="giftslot"></div><div class="poops" id="poops"></div><div class="awaytag" id="awaytag">🧳 出遠門中，數值暫停</div><div class="boxview" id="boxview">' + art("box", 130) + '</div>' +
+    (R() ? '<div class="holitag" id="holitag" style="display:none"></div><div class="guest" id="guest" data-guest="1" role="button" aria-label="來玩的企鵝" style="display:none"><img id="guestimg" alt=""></div>' : '<div class="guest" id="rguest" style="display:none"><img src="' + FR + 'wave-2.png" alt="來玩的兔子"></div><div class="awaytag" id="awaytag" style="display:none"></div>') + (R() ? '<div id="giftslot"></div><div class="poops" id="poops"></div><div class="awaytag" id="awaytag">🧳 出遠門中，數值暫停</div><div class="boxview" id="boxview">' + art("box", 130) + '</div>' +
       '<div class="graveview" id="graveview"><div class="gpic">' + art("grave", 110) + '</div><div class="gtxt" id="gravetxt"></div><button data-act="restart">再養一隻</button></div>' : '') + '</div>';
 
   // ── 一起玩：兩邊各自把自己的進度放在 play 裡傳給對方，對方的在 s.partner.play
@@ -1464,20 +1464,20 @@
     const set = (id, h) => { const e = $(id); if (e && (shown[id] !== h || !e.dataset.t)) { shown[id] = h; e.dataset.t = 1; e.innerHTML = h; } };
     set("cleanbar", dots(Math.ceil(s.clean))); set("healthbar", dots(Math.ceil(s.health)));
     set("poops", s.alive && !away() ? [18, 62, 40].slice(0, s.poop).map((x, i) => '<div class="poop" data-poop="' + i + '" role="button" aria-label="便便" style="left:' + x + '%">' + art("poop", 34) + '</div>').join("") : "");
-    settle(); const dead = !s.alive, out = outNow(), gone = away() || !!out;
+    settle(); const dead = !s.alive, out = outNow(), pv = !R() && pVisitOn(), gone = away() || !!out || pv; // pv：企鵝去兔子家了，自己房間裡看不到牠
     const dis = (id, v) => { const e = $(id); if (e) e.disabled = v; };
     ["feedbtn", "petbtn", "cleanbtn", "bathbtn", "medbtn"].forEach(id => dis(id, dead || gone)); dis("awaybtn", dead || !!out); dis("visitbtn", dead || gone); document.querySelectorAll("[data-adv]").forEach(b => b.disabled = dead || gone);
     const ab = $("awaybtn"); if (ab) ab.textContent = away() ? "回家" : "出遠門";
     const cb = $("cleanbtn"); if (cb) cb.textContent = s.poop ? "清便便 " + s.poop : "清便便";
     const mb = $("medbtn"); if (mb) mb.textContent = s.sick ? "吃藥！" : "吃藥";
-    const at = $("awaytag"); if (at) { at.style.display = gone ? "block" : "none"; set("awaytag", out === "visit" ? "🐧 在企鵝家玩，" + clock(s.visit.until) + " 回來" : out === "adv" ? "🗺️ 去" + (ADV[s.adv.kind] || ADV.short)[0] + "，" + clock(s.adv.until) + " 回來" : "🧳 出遠門中，數值暫停"); }
+    const at = $("awaytag"); if (at) { at.style.display = gone ? "block" : "none"; set("awaytag", pv ? "" : out === "visit" ? "🐧 在企鵝家玩，" + clock(s.visit.until) + " 回來" : out === "adv" ? "🗺️ 去" + (ADV[s.adv.kind] || ADV.short)[0] + "，" + clock(s.adv.until) + " 回來" : "🧳 出遠門中，數值暫停"); }
     const ge = $("guest"); if (ge) { const on = guestOn() && !dead; ge.style.display = on ? "" : "none"; const gi = $("guestimg"); if (on && gi) { const pm = s.partner.mood, src = PIC + "penguin-" + (["happy", "ok", "sleepy", "cold", "rain", "sun"].includes(pm) ? pm : "happy") + ".png"; if (gi.getAttribute("src") !== src) gi.setAttribute("src", src); } }
     const ht = $("holitag"), hd = holiToday(); if (ht) { ht.style.display = hd && !dead ? "" : "none"; set("holitag", hd ? esc(hd.names) : ""); }
     const vNext = (s.visit ? s.visit.at : 0) + VISIT_CD, aN = s.advDay[dayKey()] || 0;
     set("outinfo", out === "visit" ? "在企鵝家玩，" + clock(s.visit.until) + " 回來" : out === "adv" ? "去" + (ADV[s.adv.kind] || ADV.short)[0] + "，" + clock(s.adv.until) + " 回來，會帶明信片" : guestOn() ? "企鵝正在家裡玩，" + clock(s.partner.visit.until) + " 回去" : (now() < vNext ? "去企鵝家：" + clock(vNext) + " 以後可以再去。" : "") + "今天還能冒險 " + Math.max(0, ADV_PER_DAY - aN) + " 次。越久的冒險越容易拿到稀有明信片。");
     const nd = nextDays(), tg = togetherDays();
     set("daysinfo", (hd ? "今天：" + esc(hd.names) + "<br>" : "") + (tg ? "在一起第 " + tg + " 天<br>" : "") + (nd.length ? nd.map(([n, w]) => esc(w) + "還有 " + n + " 天").join("<br>") : "接下來 60 天沒有節日") + ((s.dates || {}).anniv ? "" : "<br>到「相簿日記」填你們的紀念日，就會開始倒數。"));
-    const box = $("petbox"); if (box) { box.classList.toggle("baby", baby() && missing.has("baby-happy")); box.style.opacity = gone ? ".3" : ""; }
+    const box = $("petbox"); if (box) { box.classList.toggle("baby", baby() && missing.has("baby-happy")); box.style.visibility = out || pv ? "hidden" : ""; box.style.opacity = gone && !out && !pv ? ".3" : ""; }
     const gv = $("graveview");
     if (dead) {
       if (!s.deathSeen && !ascending && box) { ascending = true; box.classList.add("ascend"); say("謝謝你照顧我"); setTimeout(() => { ascending = false; s.deathSeen = true; save(); refresh(); }, 3300); }
@@ -1537,7 +1537,12 @@
       for (const k of ["aid", "treat"]) { const left = Math.max(0, giftLeft(k)), b = $(k + "btn"); set(k + "left", left > 0 ? "今天還能送 " + left + " 個" : "今天送完了"); if (b) b.disabled = left <= 0 || !home; }
       const next = ((s.pvisit && s.pvisit.at) || 0) + 4 * HR, vb = $("pvisitbtn");
       set("pvisitinfo", pVisitOn() ? "在兔子家玩，到 " + new Date(s.pvisit.until).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) : !rabbitHome() ? "兔子現在不在家" : now() < next ? new Date(next).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) + " 以後可以再去" : "1 小時，4 小時能去一次");
-      if (vb) vb.disabled = pVisitOn() || !rabbitHome() || now() < next; }
+      if (vb) vb.disabled = pVisitOn() || !rabbitHome() || now() < next;
+      /* 企鵝去兔子家：自己房間裡看不到牠，不能餵、不能摸 */
+      const pv = pVisitOn(), pbx = $("petbox"), pat = $("awaytag");
+      if (pbx) pbx.style.visibility = pv ? "hidden" : "";
+      if (pat) { pat.style.display = pv ? "block" : "none"; set("awaytag", pv ? "🐧 去兔子家玩了，" + clock(s.pvisit.until) + " 回來" : ""); }
+      const fbn = $("feedbtn"), pbn = $("petbtn"); if (fbn) fbn.disabled = pv; if (pbn) pbn.disabled = pv || mad; }
     const rg = $("rguest"); if (rg) rg.style.display = !R() && p && p.out === "visit" && p.visit && now() < p.visit.until ? "" : "none";
     const rab = !R() && p && "health" in p;
     set("partner", rab ? rabbitCard(p) : p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +

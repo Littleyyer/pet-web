@@ -67,6 +67,15 @@
   .story .simg { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:#eee8dc; }
   .stext { font-size:15px; line-height:1.65; margin:10px 0 6px; }
   .sline { font-size:14px; line-height:1.6; margin:6px 0; }
+  .hroom { position:relative; border-radius:12px; overflow:hidden; touch-action:manipulation; }
+  .hbg { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#eee8dc; }
+  .hf { position:absolute; height:auto; cursor:pointer; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .hf.sel { outline:2px dashed var(--accent); outline-offset:2px; border-radius:6px; }
+  .hpet { position:absolute; bottom:3%; width:15%; pointer-events:none; }
+  .hinv { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .hinv button { flex:none; display:flex; align-items:center; gap:4px; padding:4px 8px; font-size:13px; border-radius:12px; }
+  .hinv img { width:28px; height:28px; object-fit:contain; }
+  .boards { display:flex; gap:4px; } .boards span { flex:1; height:14px; border-radius:4px; background:var(--line); } .boards span.on { background:#c8915a; }
   .townmap { position:relative; border-radius:14px; overflow:hidden; }
   .townmap img { display:block; width:100%; aspect-ratio:896/1200; background:#eee8dc; }
   .tspot { position:absolute; background:none; border:none; padding:0; display:flex; align-items:flex-end; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -1280,9 +1289,9 @@
         '<div class="row" style="margin-bottom:0"><button data-act="dates">存起來</button></div><p class="small" style="margin:8px 0 0">到了那天會有特別的畫面和禮物，企鵝那邊也看得到倒數。</p></div>' : '') +
       badgeHTML() + '<div class="card"><h2>每天的紀錄</h2>' + diaryHTML() + '</div>' +
       (R() ? '<div class="card"><h2>兔子墓園</h2>' + (s.graves.length ? '<div class="grave-list">' + s.graves.map(g => '<div>🪦 <b>' + esc(g.name) + '</b>　活了 ' + Math.max(1, Math.round((dayStart(g.died) - dayStart(g.born)) / DAYMS) + 1) + ' 天，' + esc(CAUSE[g.cause] || "生病沒醫") + '<div class="small">' + esc(new Date(g.died).toLocaleDateString("zh-TW")) + '</div></div>').join("") + '</div>' : '<p class="small">還沒有。好好照顧' + esc(nm()) + '，牠會一直陪著你。</p>') + '</div>' : '') + '</div>';
-    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '">' + (t === "duo" ? townHTML() : "") + '<div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
+    lastDuo = t === "duo" ? duoHTML() : ""; html += '<div class="page' + (t === "duo" ? " on" : "") + '">' + (t === "duo" ? townHTML() : "") + '<div id="housebox"></div><div id="giftbox"></div><div id="voicebox"></div><div id="drawbox"></div><div id="duopage">' + lastDuo + '</div></div>';
     html += '<div class="tabs">' + [["pet", "🏠", "寵物"], ["game", "🎮", "遊戲"], ["room", "🎨", "房間"], ["duo", "🗺️", "小鎮"], ["book", "📔", "相簿日記"]].map(([k, ic, n]) => '<button data-tab="' + k + '"' + (t === k ? ' class="on"' : '') + '><span>' + ic + '</span>' + n + (k === "duo" ? '<span class="gdot" style="display:none">🎁</span>' : '') + '</button>').join("") + '</div>';
-    app.innerHTML = html; if (t === "duo") drawRender(); try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); ch.shown = ""; chatRender(); } catch {}
+    app.innerHTML = html; if (t === "duo") drawRender(); try { hs.shown = ""; houseRender(); if (t === "duo" && !hs.st) houseOp("get"); } catch {} try { gf.shown = ""; giftRender(); vc.shown = ""; voiceRender(); ch.shown = ""; chatRender(); } catch {}
     refresh();
   }
   // ── 兔子小鎮：一張手繪地圖當入口，點地點就到那個功能；還沒做好的地點先鎖著 ──
@@ -1294,7 +1303,7 @@
     { k: "plaza", n: "廣場", box: [36, 33, 28, 23], go: ["duo", "連載故事"] },
     { k: "dentist", n: "牙醫診所", box: [71, 28, 23, 21], go: ["pet", "牙齒和長大"], rabbit: true },
     { k: "post", n: "郵局", box: [12, 54, 25, 20], go: ["duo", "耶誕交換禮物|語音留言"] },
-    { k: "house", n: "小屋空地", box: [59, 58, 35, 19], lock: "一起蓋小屋，快開放了" },
+    { k: "house", n: "我們的小屋", box: [59, 58, 35, 19], go: ["duo", "小屋"] },
     { k: "beach", n: "海邊", box: [5, 80, 91, 17], lock: "釣魚和料理，快開放了" },
   ];
   // 地點上的小紅點：有事等你
@@ -1303,6 +1312,7 @@
       if (k === "post") return giftNew() || vNew();
       if (k === "farm") return garden().some(p => p && p.n >= GRIPE) || (!R() && garden().some(p => p && now() - (p.w || p.t || 0) >= HR));
       if (k === "dentist") return R() && (s.teeth ?? 4) <= 1;
+      if (k === "house") return houseNeed();
       if (k === "plaza") return duelState().st === "invited" || storyNeed();
     } catch {}
     return false;
@@ -1389,6 +1399,58 @@
     h += '<p class="small" style="margin:6px 0 0">' + (R() ? "兔子選第一段，企鵝選第二段，" : "兔子選第一段，你選第二段，") + '兩邊都選了才看得到結局，一起讀完一章兩邊都有獎勵。' +
       (next ? '第 ' + (n + 1) + ' 章 ' + (next.getUTCMonth() + 1) + '/' + next.getUTCDate() + ' 開放。' : '故事全部開放了。') + '</p></div>';
     return h; }
+  // ── 一起蓋小屋：兩邊共用一間房子，存在後台（pet-play）。先一起放 8 塊木板（每邊最多 4 塊），蓋好後買家具、擺位置 ──
+  const PLAY = SYNC.replace("pet-sync", "pet-play");
+  const FURN = { sofa: ["沙發", 20], bed: ["小床", 25], table: ["小圓桌", 12], lamp: ["立燈", 10], shelf: ["書櫃", 18], plant: ["大盆栽", 8], rug: ["地毯", 10],
+    fire: ["壁爐", 30], clock: ["掛鐘", 10], piano: ["小鋼琴", 28], swing: ["吊椅", 25], frame: ["紅蘿蔔畫", 8] };
+  const FURN_W = { rug: 34, bed: 30, sofa: 28, fire: 26, piano: 24, shelf: 22, swing: 20, table: 20, plant: 16, lamp: 14, clock: 12, frame: 12 }; // 寬度（房間寬的 %）
+  const hs = { st: null, sel: -1, busy: false, msg: "", shown: "" };
+  async function houseOp(op, extra) {
+    if (!PAIR || !s.who || (hs.busy && op === "get")) return; hs.busy = true;
+    try { const r = await fetch(PLAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: ME, house: { op, ...(extra || {}) } }) }).then(x => x.json());
+      if (r && r.b) { const was = hs.st ? hs.st.built : null; hs.st = r;
+        if (r.built && !s.housePaid) { s.housePaid = 1; if (was === false) toast("小屋蓋好了！可以一起擺家具了"); duoReward("house-built", 15, "一起蓋好小屋"); save(); } }
+      hs.msg = r && r.error ? r.error : ""; return r;
+    } catch { hs.msg = "連不上，等一下再試"; } finally { hs.busy = false; houseRender(); }
+  }
+  const houseNeed = () => { const h = hs.st; if (!h) return false; if (!h.built) return (h.b[ME] || 0) < 4 && (h.now || now()) - ((h.bt || {})[ME] || 0) >= 120000; return !R() && (h.pg || {}).d !== h.today; };
+  function houseRender() { const box = $("housebox"); if (!box) return; const h = hs.st;
+    let html;
+    if (!h) html = '<div class="card"><h2>🏡 我們的小屋</h2><div class="small">載入中…</div></div>';
+    else if (!h.built) { const mine = h.b[ME] || 0, other = h.b[OTHER[ME]] || 0, wait = Math.max(0, 120000 - ((h.now || now()) - ((h.bt || {})[ME] || 0)));
+      html = '<div class="card house"><h2>🏡 一起蓋小屋 · ' + (mine + other) + '/8 塊木板</h2><div class="boards">' + Array.from({ length: 8 }, (_, i) => '<span class="' + (i < mine + other ? "on" : "") + '"></span>').join("") + '</div>' +
+        '<div class="small" style="margin:6px 0">你放了 ' + mine + '/4 塊，' + esc(NAME[OTHER[ME]]) + '放了 ' + other + '/4 塊。兩邊各放 4 塊就蓋好了，每 2 分鐘能放一塊。</div>' +
+        '<div class="row" style="margin-bottom:0"><button data-house="board"' + (mine >= 4 || wait > 0 ? " disabled" : "") + '>' + (mine >= 4 ? "你這邊放好了，等對方" : wait > 0 ? "休息一下（" + Math.ceil(wait / 60000) + " 分鐘）" : "放一塊木板 🪵") + '</button></div></div>'; }
+    else { const items = h.items || [], owned = h.owned || [], left = {};
+      owned.forEach(k => left[k] = (left[k] || 0) + 1); items.forEach(it => left[it.k] = (left[it.k] || 0) - 1);
+      const order = items.map((it, i) => [it, i]).sort((a, b) => (a[0].k === "rug" ? -1 : 0) - (b[0].k === "rug" ? -1 : 0) || a[0].y - b[0].y);
+      html = '<div class="card house"><h2>🏡 我們的小屋</h2><div class="hroom" id="hroom"><img src="' + GI + 'house-room" alt="小屋裡面" class="hbg">' +
+        order.map(([it, i]) => '<img class="hf' + (i === hs.sel ? " sel" : "") + '" data-hi="' + i + '" src="' + GI + 'furn-' + it.k + '-c" alt="' + esc((FURN[it.k] || [it.k])[0]) + '" style="left:' + it.x + '%;top:' + it.y + '%;width:' + (FURN_W[it.k] || 18) + '%">').join("") +
+        '<img class="hpet" src="img/rabbit-happy.png" alt="兔子" style="left:30%"><img class="hpet" src="img/penguin-happy.png" alt="企鵝" style="left:62%"></div>' +
+        (hs.sel >= 0 && items[hs.sel] ? '<div class="small" style="margin:6px 0">已選「' + esc(FURN[items[hs.sel].k][0]) + '」，點房間裡的地方就會搬過去。</div><div class="row" style="margin:0 0 6px"><button data-house="remove">收起來</button><button data-house="unsel">好了</button></div>'
+          : '<div class="small" style="margin:6px 0">點房間裡的家具可以搬位置或收起來，兩邊擺的都會同步。</div>');
+      const inv = Object.entries(left).filter(([, n]) => n > 0);
+      html += inv.length ? '<div class="small" style="margin-top:4px"><b>還沒擺的家具</b>（點一下擺進房間）</div><div class="hinv">' + inv.map(([k, n]) => '<button data-house="place" data-k="' + k + '"><img src="' + GI + 'furn-' + k + '-c" alt="">' + esc(FURN[k][0]) + (n > 1 ? ' ×' + n : '') + '</button>').join("") + '</div>' : '';
+      if (R()) html += '<div class="small" style="margin-top:8px"><b>買家具</b>（用紅蘿蔔幣，你有 ' + (s.coins || 0) + ' 枚）</div><div class="hinv">' + Object.entries(FURN).map(([k, [n, c]]) => '<button data-house="buy" data-k="' + k + '"><img src="' + GI + 'furn-' + k + '-c" alt="">' + n + '<span class="small"> ' + c + ' 幣</span></button>').join("") + '</div>';
+      else { const done = (h.pg || {}).d === h.today; html += '<div class="small" style="margin-top:8px"><b>送一件家具給小屋</b>（一天一件，免費）' + (done ? '：今天送了「' + esc((FURN[h.pg.k] || [""])[0]) + '」' : '') + '</div>' +
+        (done ? '' : '<div class="hinv">' + Object.entries(FURN).map(([k, [n]]) => '<button data-house="gift" data-k="' + k + '"><img src="' + GI + 'furn-' + k + '-c" alt="">' + n + '</button>').join("") + '</div>'); }
+      html += '</div>'; }
+    if (hs.msg) html = html.replace(/<\/div>$/, '<p class="small" style="margin:6px 0 0;color:var(--accent)">' + esc(hs.msg) + '</p></div>');
+    if (html === hs.shown) return; hs.shown = html; box.innerHTML = html; }
+  document.addEventListener("click", async e => {
+    const f = e.target.closest("[data-hi]"); if (f) { hs.sel = Number(f.dataset.hi); hs.shown = ""; houseRender(); return; }
+    const room = e.target.closest("#hroom"); if (room && hs.sel >= 0 && !e.target.closest("[data-hi]")) { const r = room.getBoundingClientRect(), it = hs.st.items[hs.sel], w = FURN_W[it.k] || 18;
+      const x = Math.max(0, Math.min(100 - w, (e.clientX - r.left) / r.width * 100 - w / 2)), y = Math.max(30, Math.min(85, (e.clientY - r.top) / r.height * 100 - 10));
+      it.x = Math.round(x); it.y = Math.round(y); hs.shown = ""; houseRender(); await houseOp("move", { i: hs.sel, x: it.x, y: it.y }); return; }
+    const b = e.target.closest("[data-house]"); if (!b) return; const op = b.dataset.house, k = b.dataset.k;
+    if (op === "unsel") { hs.sel = -1; hs.shown = ""; houseRender(); return; }
+    if (op === "remove") { const i = hs.sel; hs.sel = -1; await houseOp("remove", { i }); return; }
+    if (op === "board") { const r = await houseOp("board"); if (r && !r.error) { SFX.note(); fx("🪵"); } return; }
+    if (op === "place") { const n = (hs.st.items || []).length; await houseOp("place", { k, x: 10 + (n * 17) % 60, y: 55 + (n * 7) % 20 }); SFX.note(); return; }
+    if (op === "buy") { if (!R() || !FURN[k]) return; if (!pay(FURN[k][1])) return; const r = await houseOp("buy", { k }); if (!r || r.error) { s.coins += FURN[k][1]; toast(r && r.error ? r.error : "沒買成，幣已退回"); } else { toast("買了" + FURN[k][0] + "，到「還沒擺的家具」擺進房間"); SFX.win(); } save(); return; }
+    if (op === "gift") { if (R() || !FURN[k]) return; const r = await houseOp("gift", { k }); if (r && !r.error) { toast("送了" + FURN[k][0] + "給小屋"); SFX.win(); } return; }
+  });
+  setInterval(() => { if (!document.hidden && s.tab === "duo" && $("housebox")) houseOp("get"); }, 5000);
   const DAYWORD = { feed: "吃飯", snack: "零食", pet: "摸摸", clean: "清便便", bath: "洗澡", medicine: "吃藥", sick: "生病", aid_in: "急救包", treat_in: "收到零食", die: "去當天使", bite: "咬人", heart_out: "送愛心", heart_in: "收到愛心", note_out: "傳紙條", note_in: "收到紙條", poke_out: "戳對方", poke_in: "被戳", act_in: "特別動作", game: "玩遊戲", photo: "拍照" };
   function diaryHTML() {
     const keys = Object.keys(s.days).sort().reverse().slice(0, 14); if (!keys.length) return '<p class="small">還沒有紀錄。</p>';

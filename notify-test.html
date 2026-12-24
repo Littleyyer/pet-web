@@ -280,7 +280,8 @@
   if (PAIR) { try { localStorage.setItem(SK + "pair", PAIR); } catch {} document.cookie = (AS_P ? "petpair_p=" : "petpair_r=") + PAIR + "; max-age=31536000; path=/pet-web/; SameSite=Lax; Secure"; }
   // 這個網頁還沒有進度（例如剛加到主畫面）：先從後台的備份接回來
   let RESTORED = false;
-  if (PAIR && !localStorage.getItem(SK + "state")) { try { const x = new XMLHttpRequest(); x.open("POST", SYNC, false); x.setRequestHeader("Content-Type", "application/json");
+  if (PAIR && (!localStorage.getItem(SK + "state") || /[?&]restoretest\b/.test(location.search))) { // restoretest：測試用，假裝是新的網頁
+    try { const x = new XMLHttpRequest(); x.open("POST", SYNC, false); x.setRequestHeader("Content-Type", "application/json");
     x.send(JSON.stringify({ code: PAIR, who: ME, backup: { op: "get" } })); const r = JSON.parse(x.responseText || "{}");
     if (r.backup && r.backup.state && typeof r.backup.state === "object") { localStorage.setItem(SK + "state", JSON.stringify(r.backup.state)); RESTORED = true; } } catch {} }
 

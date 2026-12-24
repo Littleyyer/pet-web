@@ -204,7 +204,7 @@
   const ACTS = { 10: { word: "看牙", say: "我去幫人看牙囉", frames: ["dentist-3", "dentist-4", "dentist-2", "dentist-1"] }, 11: { word: "喝飲料", say: "喝手搖飲囉", frames: ["boba-1", "boba-4", "boba-2", "boba-3"] } };
   const WORD = { happy: "開心", ok: "還好", sleepy: "想睡", starving: "餓扁", glare: "瞪人", angry: "翻臉", bite: "咬人", sick: "生病", critical: "奄奄一息", dirty: "髒髒", away: "出遠門", dead: "天使" };
   const LINE = { happy: "心情很好", ok: "普普通通", sleepy: "呼…呼…", starving: "肚子好餓，快餵我", glare: "摸太快了，瞪你", angry: "生氣了，餵零食才會和好", bite: "咬了你一口", sick: "生病了，要吃藥", critical: "快不行了，快餵飯、清乾淨、吃藥", dirty: "身上髒髒的，幫我洗澡", away: "去旅行囉", dead: "去當天使了" };
-  const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照", sick: "生病了", medicine: "吃了藥", die: "去當天使了", clean: "清了便便", bath: "洗了澡", aid_in: "收到企鵝的急救包", treat_in: "收到企鵝送的零食", away: "出遠門", home: "回家了", grow: "長大了", walk: "出門散步", found: "撿到紅蘿蔔幣", buy: "買了東西", mission: "完成今日任務", milestone: "滿月了", xgift: "打開耶誕禮物", visit_out: "去企鵝家玩", visit_back: "從企鵝家回來", guest: "企鵝來家裡玩", adv: "出門冒險", card: "收到明信片", hgift: "打開節日禮物", dates: "記下紀念日" };
+  const LOG = { meet: "跟對方連上了", heart_out: "送了一顆愛心", heart_in: "收到愛心", egg: "來到這裡", feed: "吃了飯", snack: "吃了零食，和好了", pet: "被摸摸", glare: "瞪了你一眼", bite: "咬了你一口", note_out: "傳了紙條", note_in: "收到紙條", poke_out: "戳了對方一下", poke_in: "被對方戳了一下", game: "玩了遊戲", photo: "拍了一張照", sick: "生病了", medicine: "吃了藥", die: "去當天使了", clean: "清了便便", bath: "洗了澡", aid_in: "收到企鵝的急救包", treat_in: "收到企鵝送的零食", away: "出遠門", home: "回家了", grow: "長大了", walk: "出門散步", found: "撿到紅蘿蔔幣", buy: "買了東西", mission: "完成今日任務", milestone: "滿月了", xgift: "打開耶誕禮物", visit_out: "去企鵝家玩", visit_back: "從企鵝家回來", guest: "企鵝來家裡玩", adv: "出門冒險", card: "收到明信片", hgift: "打開節日禮物", dates: "記下紀念日", aid_out: "送急救包給兔子", treat_out: "送零食給兔子", act_out: "叫兔子做事", pvisit_out: "去兔子家玩" };
   const SNACK = { rabbit: ["🥕", "🍓", "🥬"], penguin: ["🐟", "🦐", "🍣"] };
   const ROOMS = { night: "星空", grass: "草地", bed: "臥室", beach: "海邊", snow: "雪地" };
   // 擺設：圖檔、名字、離左邊 %、離底部 %、寬度 %
@@ -254,18 +254,22 @@
 
   // 配對碼放在網址 # 後面，第一次打開時記下來；檔案本身沒有配對碼
   const hash = decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
-  if (/^[A-Z0-9]{6,32}$/.test(hash)) localStorage.setItem("pet.pair", hash);
-  const PAIR = localStorage.getItem("pet.pair") || "";
+  // 企鵝的網頁版：連結加 ?as=penguin，資料另外存（pet.p.），不會跟同一支手機上的兔子混在一起
+  const AS_P = /[?&]as=penguin\b/.test(location.search), SK = AS_P ? "pet.p." : "pet.";
+  if (AS_P) { document.title = "企鵝"; const mt = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (mt) mt.content = "企鵝"; const ic = document.querySelector('link[rel="apple-touch-icon"]'); if (ic) ic.href = "https://nigaalpctepsyxmpswef.supabase.co/functions/v1/pet-img/penguin-happy"; }
+  if (/^[A-Z0-9]{6,32}$/.test(hash)) localStorage.setItem(SK + "pair", hash);
+  const PAIR = localStorage.getItem(SK + "pair") || "";
 
   const blank = { who: "", food: 3, joy: 3, fAt: 0, jAt: 0, log: [], lastPet: 0, glareAt: 0, biteAt: 0, angryUntil: 0, bites: 0, wx: null, partner: null, partnerAt: 0, pending: 0, sent: null, seenNote: 0, lastIn: null,
     room: "night", decos: ["plant", "moon"], wearMode: "auto", sound: true, album: [], days: {}, tab: "pet", best: { catch: 0, ball: 0 },
     clean: 4, health: 4, poop: 0, poopQ: [], sick: false, alive: true, born: 0, name: "", coins: 30, inv: { lettuce: 1, strawberry: 1, medicine: 1, soap: 3 }, owned: null, simAt: 0, awayUntil: 0, awayAt: 0, graves: [], seenAids: null, seenTreats: null, event: null, nextEvent: 0, paid: {}, cause: "", diedAt: 0, deathSeen: true, miles: [], rev: 0, giftAid: 0, giftTreat: 0, ownedWear: [], xmasGift: {}, visit: null, adv: null, advDay: {}, cards: {}, lastCard: null, awayCard: 0, dates: {}, holiGift: {}, guestPets: {}, seenGuest: 0, showCard: -1 };
-  let s; try { s = { ...blank, ...JSON.parse(localStorage.getItem("pet.state") || "{}") }; } catch { s = { ...blank }; }
+  let s; try { s = { ...blank, ...JSON.parse(localStorage.getItem(SK + "state") || "{}") }; } catch { s = { ...blank }; }
   if (!Array.isArray(s.log)) s.log = []; if (!Array.isArray(s.album)) s.album = []; if (!s.days || typeof s.days !== "object") s.days = {}; if (!s.best) s.best = { catch: 0, ball: 0 }; if (s.best.memory == null) s.best.memory = 0; if (s.best.mole == null) s.best.mole = 0; for (const k of ["jump", "cups", "simon"]) if (s.best[k] == null) s.best[k] = 0; if (!s.best.memLv || typeof s.best.memLv !== "object") s.best.memLv = s.best.memory ? { 1: s.best.memory } : {}; if (!s.memMax) s.memMax = 1;
-  const save = () => { try { localStorage.setItem("pet.state", JSON.stringify(s)); } catch {} };
+  const save = () => { try { localStorage.setItem(SK + "state", JSON.stringify(s)); } catch {} };
   const now = () => Date.now();
   const clamp = v => Math.max(0, Math.min(4, v));
   const R = () => s.who === "rabbit";
+  if (AS_P && s.who !== "penguin") { s.who = "penguin"; s.fromSrv = 0; } // 企鵝網頁第一次打開：直接是企鵝，數值等一下從後台接過來
   // 舊版兔子第一次打開新版：把現在的飽足、心情接過來，當成已經長大（第 3 天）
   if (R() && !s.born) { s.food = clamp(s.food - (now() - (s.fAt || now())) / FOOD_H); s.joy = clamp(s.joy - (now() - (s.jAt || now())) / JOY_H); const first = Object.keys(s.days || {}).sort()[0]; s.born = Math.min(first ? new Date(first + "T12:00:00").getTime() || now() : now(), now() - 3 * DAYMS); s.simAt = now(); s.miles = [3]; }
   if (!Array.isArray(s.owned)) s.owned = s.decos.filter(d => DECOS[d]);
@@ -410,12 +414,13 @@
   // ── 同步：開著網頁時每 8 秒問一次，對方的愛心、紙條、戳一下幾秒內就出現
   let syncing = false;
   async function sync() {
-    if (!s.who || !PAIR || syncing) return; syncing = true; const send = s.pending || 0;
+    if (!s.who || !PAIR || syncing) return; syncing = true; const send = s.pending || 0, sentAid = s.aidQ || 0, sentTreat = s.treatQ || 0;
     try {
       const r = await fetch(SYNC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: PAIR, who: s.who, hearts: send,
-        state: { mood: moodOf(), food: Math.ceil(food()), joy: Math.ceil(joy()), bites: s.bites || 0, wear: wearNow() || "", best: { memory: s.best.memory || 0, mole: s.best.mole || 0 }, ...(R() ? { clean: Math.ceil(s.clean), health: Math.ceil(s.health), sick: !!s.sick, dying: dying(), alive: !!s.alive, away: away(), age: ageDays(), poop: s.poop, name: s.name || "", care: careOut(), out: outNow() || "", ...(s.visit && !s.visit.done ? { visit: { at: s.visit.at, until: s.visit.until } } : {}), ...(s.lastCard ? { card: s.lastCard } : {}), dates: s.dates || {} } : {}), ...(s.sent ? { note: s.sent } : {}) } }) });
+        state: { mood: moodOf(), food: Math.ceil(food()), joy: Math.ceil(joy()), bites: s.bites || 0, wear: wearNow() || "", best: { memory: s.best.memory || 0, mole: s.best.mole || 0 }, ...(R() ? { clean: Math.ceil(s.clean), health: Math.ceil(s.health), sick: !!s.sick, dying: dying(), alive: !!s.alive, away: away(), age: ageDays(), poop: s.poop, name: s.name || "", care: careOut(), out: outNow() || "", ...(s.visit && !s.visit.done ? { visit: { at: s.visit.at, until: s.visit.until } } : {}), ...(s.lastCard ? { card: s.lastCard } : {}), dates: s.dates || {} } : {}), ...(!R() ? { fjAt: Math.max(s.fAt || 0, s.jAt || 0), ...(s.aidQ ? { aidAdd: s.aidQ } : {}), ...(s.treatQ ? { treatAdd: s.treatQ } : {}), ...(s.pvisit && now() < s.pvisit.until ? { visit: s.pvisit } : {}) } : {}), ...(s.sent ? { note: s.sent } : {}) } }) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(); s.pending = Math.max(0, (s.pending || 0) - send);
+      if (!R()) { s.aidQ = Math.max(0, (s.aidQ || 0) - sentAid); s.treatQ = Math.max(0, (s.treatQ || 0) - sentTreat); if (j.self) penSelf(j.self); }
       if (j.partner && !s.partner) add("meet");
       if (j.partner) { s.partner = j.partner; s.partnerAt = j.partner_at ? Date.parse(j.partner_at) : now(); }
       const pn = j.partner && j.partner.note;
@@ -432,6 +437,20 @@
     syncing = false; save(); refresh();
   }
 
+  // 企鵝的網頁和 widget 共用後台那一份：禮物次數和每日上限、最後一次去兔子家、飽足心情（誰比較新用誰的）
+  const PGIFT = { aid: ["aidQ", 1, "急救包"], treat: ["treatQ", 3, "零食"] };
+  function penSelf(me) {
+    const today = dayKey(); s.giftN = me.giftDay === today && me.giftN ? me.giftN : { aid: 0, treat: 0 };
+    if (me.visit && me.visit.at > ((s.pvisit && s.pvisit.at) || 0)) s.pvisit = me.visit;
+    const mine = Math.max(s.fAt || 0, s.jAt || 0);
+    if (Number.isFinite(me.food) && (!s.fromSrv || (me.fjAt || 0) > mine)) { s.food = clamp(me.food); s.joy = clamp(Number.isFinite(me.joy) ? me.joy : s.joy); s.fAt = s.jAt = now(); }
+    if (Number.isFinite(me.bites) && me.bites > (s.bites || 0)) s.bites = me.bites;
+    if (me.note && me.note.at > ((s.sent && s.sent.at) || 0)) s.sent = me.note;
+    s.fromSrv = 1;
+  }
+  const giftLeft = k => PGIFT[k][1] - ((s.giftN && s.giftN[k]) || 0) - (s[PGIFT[k][0]] || 0);
+  const rabbitHome = () => { const P = s.partner; return !!P && "health" in P && P.alive !== false && !P.away && !P.out; };
+  const pVisitOn = () => !!(s.pvisit && now() < s.pvisit.until);
   // 企鵝 widget 送來的急救包、零食：對方只傳累計次數，這邊看多了幾次
   function gifts(P) {
     for (const [key, seen, k] of [["aids", "seenAids", "aid_in"], ["treats", "seenTreats", "treat_in"]]) {
@@ -569,6 +588,15 @@
       save(); refresh(); sync(); },
     heart() { if ((s.pending || 0) >= 5) { toast("愛心還在路上"); return; } s.pending = (s.pending || 0) + 1; add("heart_out"); SFX.heart(); playAnim(["petted-1"], 900, 900); fx("💗"); toast("送出一顆愛心"); save(); refresh(); sync(); },
     poke() { if (s.sent && s.sent.n === POKE && now() - s.sent.at < 5000) { toast("戳太快了"); return; } s.sent = { n: POKE, at: now() }; add("poke_out"); SFX.poke(); playAnim(["wave-1", "wave-2", "wave-3"], 220, 660); toast("戳了" + NAME[OTHER[s.who]] + "一下"); save(); refresh(); sync(); },
+    // 企鵝這邊：送急救包、零食給兔子（每天上限後台會再算一次），叫兔子看牙或喝飲料，去兔子家玩
+    pgift(k) { if (R() || !PGIFT[k]) return; if (!rabbitHome() && !(s.partner && s.partner.out === "visit")) { toast("兔子現在收不到"); return; }
+      if (giftLeft(k) <= 0) { toast("今天的" + PGIFT[k][2] + "送完了"); return; }
+      s[PGIFT[k][0]] = (s[PGIFT[k][0]] || 0) + 1; add(k === "aid" ? "aid_out" : "treat_out"); SFX.heart(); fx(k === "aid" ? "🩹" : "🥕"); toast("送了" + PGIFT[k][2] + "給兔子"); save(); refresh(); sync(); },
+    sendact(n) { if (R() || !ACTS[n]) return; if (s.sent && ACTS[s.sent.n] && now() - s.sent.at < 60000) { toast("等一下再叫"); return; }
+      s.sent = { n, at: now() }; add("act_out", { n }); SFX.note(); toast("叫兔子" + ACTS[n].word); save(); refresh(); sync(); },
+    pvisit() { if (R()) return; if (pVisitOn()) { toast("已經在兔子家了"); return; } if (!rabbitHome()) { toast("兔子現在不在家"); return; }
+      const next = ((s.pvisit && s.pvisit.at) || 0) + 4 * HR; if (now() < next) { toast("剛去過，" + new Date(next).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) + " 以後可以再去"); return; }
+      s.pvisit = { at: now(), until: now() + HR }; add("pvisit_out"); SFX.win(); fx("🐧"); toast("去兔子家玩 1 小時"); save(); refresh(); sync(); },
     note(n) { s.sent = { n, at: now() }; add("note_out", { n }); SFX.note(); playAnim(["wave-1", "wave-2", "wave-3", "wave-2"], 240, 960); toast("傳了「" + NOTES[n] + "」"); save(); refresh(); sync(); },
     tab(t) { if (game) endGame(true); s.tab = t; save(); build(); window.scrollTo(0, 0); },
     room(r) { s.room = r; save(); build(); },
@@ -848,7 +876,7 @@
     '<div class="petbox" id="petbox"><div class="zzz" id="zzz" style="left:78px;top:-6px">Z z</div><div class="petface breathe" id="face"><img id="petimg" alt=""></div></div>' +
     '<div class="bubble" id="bubble" style="bottom:150px;opacity:0"></div>' +
     (XMAS() ? '<div class="snow"></div><div class="snow two"></div>' : '') + (R() && holiToday() ? '<div class="fall">' + [8, 22, 37, 51, 66, 80, 93].map((x, i) => '<span style="left:' + x + '%;animation-duration:' + (6 + (i * 7) % 5) + 's;animation-delay:' + (-i * 1.3) + 's">' + holiToday().emoji + '</span>').join('') + '</div>' : '') +
-    (R() ? '<div class="holitag" id="holitag" style="display:none"></div><div class="guest" id="guest" data-guest="1" role="button" aria-label="來玩的企鵝" style="display:none"><img id="guestimg" alt=""></div>' : '') + (R() ? '<div id="giftslot"></div><div class="poops" id="poops"></div><div class="awaytag" id="awaytag">🧳 出遠門中，數值暫停</div><div class="boxview" id="boxview">' + art("box", 130) + '</div>' +
+    (R() ? '<div class="holitag" id="holitag" style="display:none"></div><div class="guest" id="guest" data-guest="1" role="button" aria-label="來玩的企鵝" style="display:none"><img id="guestimg" alt=""></div>' : '<div class="guest" id="rguest" style="display:none"><img src="' + FR + 'wave-2.png" alt="來玩的兔子"></div>') + (R() ? '<div id="giftslot"></div><div class="poops" id="poops"></div><div class="awaytag" id="awaytag">🧳 出遠門中，數值暫停</div><div class="boxview" id="boxview">' + art("box", 130) + '</div>' +
       '<div class="graveview" id="graveview"><div class="gpic">' + art("grave", 110) + '</div><div class="gtxt" id="gravetxt"></div><button data-act="restart">再養一隻</button></div>' : '') + '</div>';
 
   function build() {
@@ -874,6 +902,9 @@
         '<div class="card"><h2>紀念日和節日</h2><div id="daysinfo" class="small"></div></div>' +
         '<div class="card"><h2>今日任務（每完成一個 +3 幣，全部完成再 +10）</h2><div class="mis" id="missions"></div></div>' +
         '<div class="card"><h2>背包和商店 · ' + art("coin", 16) + ' <span id="coins"></span> 枚</h2><div class="grid shop" id="shop"></div><p class="small" style="margin:8px 0 0">背包沒有的會直接用紅蘿蔔幣買。照顧兔子、玩遊戲、做任務可以賺幣。</p></div>' : '') +
+      (!R() ? '<div class="card"><h2>照顧兔子</h2><div class="row" style="margin-top:0"><button data-pgift="aid" id="aidbtn">送急救包<small id="aidleft"></small></button><button data-pgift="treat" id="treatbtn">送零食<small id="treatleft"></small></button></div>' +
+        '<div class="row"><button data-sendact="10">叫兔子看牙</button><button data-sendact="11">叫兔子喝飲料</button></div>' +
+        '<div class="row"><button data-act="pvisit" id="pvisitbtn">去兔子家玩<small id="pvisitinfo">1 小時</small></button></div></div>' : '') +
       '<div class="card"><h2>' + NAME[pw] + '</h2><div id="partner"></div></div>' +
       '<div class="card"><h2>傳紙條</h2><div class="chips">' + NOTES.slice(0, 6).map((x, i) => '<button data-note="' + i + '">' + x + '</button>').join("") + '</div></div>' +
       '<div class="card"><h2>今天天氣</h2><div id="wx" class="small"></div></div>' +
@@ -972,25 +1003,41 @@
   }
 
   // 只更新會變的字和圖，不重畫整頁，寵物才不會一直被打斷
+  // 企鵝網頁看兔子：名字、表情、四個數值、生病、在哪裡、最新明信片
+  function rabbitCard(p) {
+    const where = p.alive === false ? "去當天使了" : p.away ? "出遠門中" : p.out === "adv" ? "出門冒險中" : p.out === "visit" ? "來企鵝家玩了" : p.sick ? (p.dying ? "病得很重，快送急救包" : "生病了") : "在家";
+    const pc = p.card && PLACES[p.card.n] ? '<div class="small">最新明信片：' + PLACES[p.card.n][1] + PLACES[p.card.n][0] + '，' + ago(p.card.at) + '</div>' : '';
+    return '<div class="partner"><img src="' + (p.alive === false ? FR + rf("angel") + ".png" : picOf("rabbit", WORD[p.mood] ? p.mood : "ok", null)) + '" alt=""><div><div><b>' + esc(p.name || "兔子") + '：' + esc(WORD[p.mood] || "還好") + '・' + where + '</b></div>' +
+      '<div class="bars" style="margin:4px 0"><span class="bar food">飽足 ' + dots(p.food || 0) + '</span><span class="bar joy">心情 ' + dots(p.joy || 0) + '</span><span class="bar clean">清潔 ' + dots(p.clean || 0) + '</span><span class="bar health">健康 ' + dots(p.health || 0) + '</span></div>' +
+      '<div class="small">第 ' + ((p.age || 0) + 1) + ' 天' + (p.poop ? '，地上有 ' + p.poop + ' 坨便便' : '') + '，' + ago(s.partnerAt) + '更新</div>' + pc +
+      (s.lastIn ? '<div class="small">紙條：「' + esc(NOTES[s.lastIn.n] || "…") + '」' + ago(s.lastIn.at) + '</div>' : '') + '</div></div>';
+  }
   function refresh() {
     if (!s.who || !PAIR) return;
     const mood = moodOf(), wear = wearNow(), mad = angry(), pw = OTHER[s.who], p = s.partner;
     const img = $("petimg"); if (img) { const src = frameSrc(performance.now(), false) || picOf(s.who, mood, wear); if (img.getAttribute("src") !== src) img.setAttribute("src", src); img.alt = NAME[s.who] + "，" + WORD[mood]; }
     const set = (id, h) => { const e = $(id); if (e && e.innerHTML !== h) e.innerHTML = h; };
-    const o2 = R() ? outNow() : null; set("moodtag", o2 === "visit" ? "拜訪中・在企鵝家玩" : o2 === "adv" ? "冒險中・去" + (ADV[s.adv.kind] || ADV.short)[0] : WORD[mood] + "・" + LINE[mood]);
+    const o2 = R() ? outNow() : null; set("moodtag", !R() && pVisitOn() ? "拜訪中・在兔子家玩" : o2 === "visit" ? "拜訪中・在企鵝家玩" : o2 === "adv" ? "冒險中・去" + (ADV[s.adv.kind] || ADV.short)[0] : WORD[mood] + "・" + LINE[mood]);
     set("wxtag", s.wx ? Math.round(s.wx.t) + "° " + SKY(s.wx.code) : "");
     set("topinfo", s.offline ? "連線中斷，稍後再試" : "");
     set("soundbtn", s.sound ? "🔊" : "🔇");
     set("foodbar", dots(Math.ceil(food()))); set("joybar", dots(Math.ceil(joy())));
     set("bites", R() ? (s.alive ? "第 " + (ageDays() + 1) + " 天" + (baby() ? "（寶寶）" : "") + "　" : "") + "🪙 " + (s.coins || 0) + "　被咬 " + (s.bites || 0) + " 次" : "被咬 " + (s.bites || 0) + " 次");
     const fb = $("feedbtn"); if (fb) fb.textContent = mad ? "給零食" : "餵飯"; const pb = $("petbtn"); if (pb) pb.disabled = mad;
-    set("partner", p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +
+    if (!R()) { const home = rabbitHome() || !!(p && p.out === "visit");
+      for (const k of ["aid", "treat"]) { const left = Math.max(0, giftLeft(k)), b = $(k + "btn"); set(k + "left", left > 0 ? "今天還能送 " + left + " 個" : "今天送完了"); if (b) b.disabled = left <= 0 || !home; }
+      const next = ((s.pvisit && s.pvisit.at) || 0) + 4 * HR, vb = $("pvisitbtn");
+      set("pvisitinfo", pVisitOn() ? "在兔子家玩，到 " + new Date(s.pvisit.until).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) : !rabbitHome() ? "兔子現在不在家" : now() < next ? new Date(next).toLocaleTimeString("zh-TW", { hour: "numeric", minute: "2-digit" }) + " 以後可以再去" : "1 小時，4 小時能去一次");
+      if (vb) vb.disabled = pVisitOn() || !rabbitHome() || now() < next; }
+    const rg = $("rguest"); if (rg) rg.style.display = !R() && p && p.out === "visit" && p.visit && now() < p.visit.until ? "" : "none";
+    const rab = !R() && p && "health" in p;
+    set("partner", rab ? rabbitCard(p) : p ? '<div class="partner"><img src="' + picOf(pw, WORD[p.mood] ? p.mood : "ok", ["cold", "rain", "sun"].includes(p.wear) ? p.wear : null) + '" alt=""><div><div><b>' + NAME[pw] + '：' + esc(WORD[p.mood] || "還好") + '</b></div><div class="small">' +
         '飽足 ' + esc(p.food ?? "?") + '/4，心情 ' + esc(p.joy ?? "?") + '/4，' + ago(s.partnerAt) + '更新</div>' +
         (s.lastIn ? '<div class="small">紙條：「' + esc(NOTES[s.lastIn.n] || "…") + '」' + ago(s.lastIn.at) + '</div>' : '') + '</div></div>'
       : '<div class="small">還沒連上' + NAME[pw] + '，對方打開 widget 後就會出現。</div>');
     set("wx", s.wx ? Math.round(s.wx.t) + "°，" + SKY(s.wx.code) + "，" + Math.round(s.wx.lo) + "°–" + Math.round(s.wx.hi) + "°，降雨 " + Math.round(s.wx.pop) + "%<br>" + tipOf(s.wx) + (s.wx.guess ? "<br>沒有拿到位置，先用台北的天氣" : "")
       : s.wxErr ? "天氣暫時抓不到，等一下再試" : "抓天氣中…");
-    set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "act_in" ? NAME[OTHER[s.who]] + "叫你" + esc(ACTS[e.n] ? ACTS[e.n].word : "") : e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (GAMEWORD[e.g] || GAMEWORD.catch)[0] + esc(e.n) + (GAMEWORD[e.g] || GAMEWORD.catch)[1] : e.k === "card" && PLACES[e.n] ? "收到「" + PLACES[e.n][0] + "」的明信片" : LOG[e.k] || "") + '</div>').join(""));
+    set("log", s.log.slice(0, 6).map(e => '<div>' + ago(e.at) + '　' + (e.k === "act_in" ? NAME[OTHER[s.who]] + "叫你" + esc(ACTS[e.n] ? ACTS[e.n].word : "") : e.k === "act_out" ? "叫兔子" + esc(ACTS[e.n] ? ACTS[e.n].word : "") : e.k === "note_in" || e.k === "note_out" ? LOG[e.k] + "「" + esc(NOTES[e.n] || "") + "」" : e.k === "game" ? (GAMEWORD[e.g] || GAMEWORD.catch)[0] + esc(e.n) + (GAMEWORD[e.g] || GAMEWORD.catch)[1] : e.k === "card" && PLACES[e.n] ? "收到「" + PLACES[e.n][0] + "」的明信片" : LOG[e.k] || "") + '</div>').join(""));
     if (R()) tamaView(mood);
     set("bestcatch", String(s.best.catch || 0)); set("bestball", String(s.best.ball || 0)); set("bestmemory", s.best.memory ? s.best.memory + " 秒" : "還沒有"); set("bestjump", String(s.best.jump || 0)); set("bestcups", String(s.best.cups || 0)); set("bestsimon", String(s.best.simon || 0));
     set("bestmemlv", "最快紀錄：" + [1, 2, 3, 4, 5].map(l => "第 " + l + " 關 " + (s.best.memLv[l] ? s.best.memLv[l] + " 秒" : "–")).join("、")); set("bestmole", String(s.best.mole || 0));
@@ -998,6 +1045,7 @@
 
   document.addEventListener("click", e => { if (e.target.closest("[data-poop]")) { act.clean(true); return; } if (e.target.closest("[data-xgift]")) { act.xgift(); return; } if (e.target.closest("[data-hgift]")) { act.hgift(); return; } if (e.target.closest("[data-guest]")) { act.gpet(); return; } const pcEl = e.target.closest("[data-card]"); if (pcEl) { act.card(Number(pcEl.dataset.card)); return; } const b = e.target.closest("button"); if (!b) { if (e.target.closest("#face") && !game) act.pet(); return; }
     const d = b.dataset;
+    if (d.pgift) { act.pgift(d.pgift); return; } if (d.sendact) { act.sendact(Number(d.sendact)); return; }
     if (d.pick) act.pick(d.pick); else if (d.act) act[d.act](); else if (d.note) act.note(Number(d.note)); else if (d.tab) act.tab(d.tab);
     else if (d.room) act.room(d.room); else if (d.deco) act.deco(d.deco); else if (d.wear) act.wear(d.wear); else if (d.game) act.game(d.game, Number(d.lv) || 1); else if (d.item) act.item(d.item); else if (d.adv) act.adv(d.adv); });
   // 還沒畫的圖：物品換成表情符號，兔子的圖換成代替的那張
